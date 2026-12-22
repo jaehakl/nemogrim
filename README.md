@@ -145,9 +145,11 @@ CREATE EXTENSION IF NOT EXISTS vector;
 # Imagene 앱 실행
 run_imagene.bat
 
-# Video 앱 실행
-run_video.bat
+# Video 앱 설치 및 업데이트 (처음 한 번, 코드를 고친 뒤)
+install_video.bat
 ```
+
+Video 앱은 한 번 빌드하면 루트에 `Nemogrim Video` 바로가기가 생기고, 이후에는 이 바로가기로 터미널 없이 실행합니다.
 
 #### 수동 실행
 

@@ -51,5 +51,6 @@ apps/novelu/data/
 apps/video/data/
 apps/video/out/
 apps/video/test-results/
+/Nemogrim Video.lnk
 sample.jpg
 temp_*

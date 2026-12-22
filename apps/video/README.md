@@ -9,10 +9,13 @@
 
 필요한 것: Windows, Node.js 22 이상, pnpm, PATH에서 실행되는 `ffmpeg`와 `ffprobe`
 
-저장소 루트에서 `run_video.bat`을 실행합니다. 처음에는 Electron을 내려받느라 시간이 더 걸립니다.
+1. **처음 한 번, 그리고 코드를 고친 뒤**: 저장소 루트의 `install_video.bat`을 실행합니다. 빌드하고 앱을 연 다음 터미널은 스스로 닫힙니다. 처음에는 Electron을 내려받느라 시간이 더 걸립니다.
+2. **평소**: 저장소 루트에 생긴 `Nemogrim Video` 바로가기를 엽니다. 터미널 없이 바로 실행됩니다.
+
+바로가기는 빌드할 때마다 다시 만들며 Git에서 제외됩니다. 저장소 폴더를 옮겼다면 `install_video.bat`을 다시 실행하세요.
 
 ```powershell
-pnpm start       # 빌드 후 실행 (run_video.bat과 같음)
+pnpm start       # 빌드 후 터미널에서 실행 (로그 확인용)
 pnpm dev         # 개발 모드
 ```
 
@@ -20,6 +23,8 @@ pnpm dev         # 개발 모드
 |---|---|
 | `NEMOGRIM_FFMPEG_DIR` | PATH 대신 사용할 ffmpeg 폴더 |
 | `NEMOGRIM_VIDEO_DATA_DIR` | 데이터 폴더. 기본값은 `apps/video/data` |
+
+바로가기로 열 때도 적용하려면 Windows의 사용자 환경 변수로 등록하세요.
 
 ## 사용법
 
