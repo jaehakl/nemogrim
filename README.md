@@ -1,6 +1,6 @@
 # Nemogrim - AI 기반 멀티미디어 관리 플랫폼
 
-Nemogrim은 AI 기술을 활용한 이미지 생성 및 관리, 로컬 영상 감상과 편집을 위한 통합 플랫폼입니다. pnpm workspace를 기반으로 한 monorepo 구조로 구성되어 있으며, 각 앱은 독립적으로 실행 가능하면서도 공통 기술 스택을 공유합니다.
+Nemogrim은 AI 기술을 활용한 이미지 생성 및 관리, 로컬 영상 감상과 편집, 유튜브 뮤직 재생목록 관리를 위한 통합 플랫폼입니다. pnpm workspace를 기반으로 한 monorepo 구조로 구성되어 있으며, 각 앱은 독립적으로 실행 가능하면서도 공통 기술 스택을 공유합니다.
 
 ## 🏗️ 프로젝트 구조
 
@@ -21,6 +21,9 @@ nemogrim/
 │   │       │   ├── components/ # UI 컴포넌트
 │   │       │   └── api/        # API 클라이언트
 │   │       └── package.json    # Node.js 의존성
+│   ├── music/                  # 유튜브 뮤직 플레이어 + 재생목록 관리 데스크톱 앱 (Electron)
+│   │   ├── src/                # main, preload, renderer, shared
+│   │   └── data/               # 로그인 세션과 로컬 DB (Git 제외)
 │   └── video/                  # 영상 플레이어 + 컷 편집 데스크톱 앱 (Electron)
 │       ├── src/main/           # DB, 파일 검색, FFmpeg, 내보내기
 │       ├── src/preload/        # 화면에 공개하는 IPC
@@ -64,6 +67,19 @@ Stable Diffusion 기반의 AI 이미지 생성 및 관리 시스템으로, 연�
 
 #### 기술 스택
 - Electron, React 19, TypeScript, SQLite(`node:sqlite`), FFmpeg
+
+### 3. Music - 유튜브 뮤직 플레이어 + 재생목록 관리
+
+내 유튜브 뮤직 계정으로 음악을 듣고 재생목록을 편집·분석하는 데스크톱 앱입니다. 비공식 API를 쓰는 개인용 앱입니다. 자세한 내용은 [apps/music/README.md](apps/music/README.md)를 참조하세요.
+
+#### 주요 기능
+- **재생**: 대기열, 셔플, 반복, 스펙트럼이 있는 작은 플레이어 창
+- **재생목록 편집**: 여러 곡 추가·이동·삭제, 순서 저장, 중복 정리, 실행 취소 (계정에 반영)
+- **정리**: 재생목록 폴더, 곡 태그와 메모, 조건으로 자동 구성하는 목록
+- **통계**: 재생 기록 분석, 통계 기준 정렬과 필터
+
+#### 기술 스택
+- Electron, React 19, TypeScript, SQLite(`node:sqlite`), youtubei.js
 
 ## 🛠️ 공통 기술 스택
 
@@ -113,7 +129,11 @@ pnpm install
 
 루트의 `pnpm install`에 포함됩니다. PATH에서 실행 가능한 `ffmpeg`와 `ffprobe`가 필요하고, Electron 실행 파일은 처음 실행할 때 내려받습니다.
 
-### 4. 환경 변수 설정
+### 4. Music 앱 설정
+
+루트의 `pnpm install`에 포함됩니다. 유튜브 뮤직 Premium 계정이 필요하며, 앱을 켠 뒤 로그인합니다.
+
+### 5. 환경 변수 설정
 
 #### Imagene 앱
 1. `apps/imagene/api/env.example` 파일을 참고하여 `apps/imagene/api/.env` 파일 생성
@@ -128,7 +148,7 @@ cp apps/imagene/api/env.example apps/imagene/api/.env
 - 실제 비밀번호와 데이터베이스 정보는 절대 Git에 커밋하지 마세요
 - `.env` 파일은 `.gitignore`에 포함되어 있어 자동으로 제외됩니다
 
-### 5. 데이터베이스 설정
+### 6. 데이터베이스 설정
 
 #### Imagene (PostgreSQL + pgvector)
 ```sql
@@ -138,7 +158,10 @@ CREATE EXTENSION IF NOT EXISTS vector;
 #### Video (SQLite)
 `apps/video/data/video.sqlite3`에 자동으로 생성되며 별도 설정 불필요
 
-### 6. 애플리케이션 실행
+#### Music (SQLite)
+`apps/music/data/music.sqlite3`에 자동으로 생성되며 별도 설정 불필요
+
+### 7. 애플리케이션 실행
 
 #### Windows에서 실행 (배치 파일 사용)
 ```bash
@@ -147,9 +170,12 @@ run_imagene.bat
 
 # Video 앱 설치 및 업데이트 (처음 한 번, 코드를 고친 뒤)
 install_video.bat
+
+# Music 앱 설치 및 업데이트 (처음 한 번, 코드를 고친 뒤)
+install_music.bat
 ```
 
-Video 앱은 한 번 빌드하면 루트에 `Nemogrim Video` 바로가기가 생기고, 이후에는 이 바로가기로 터미널 없이 실행합니다.
+Video와 Music 앱은 한 번 빌드하면 루트에 `Nemogrim Video`, `Nemogrim Music` 바로가기가 생기고, 이후에는 이 바로가기로 터미널 없이 실행합니다.
 
 #### 수동 실행
 
@@ -173,14 +199,20 @@ pnpm start
 pnpm dev
 ```
 
-### 7. 접속 정보
+**Music 앱:**
+```bash
+pnpm build:music
+pnpm dev:music
+```
+
+### 8. 접속 정보
 
 #### Imagene 앱
 - **프론트엔드**: http://localhost:5173
 - **백엔드 API**: http://localhost:8000
 - **API 문서**: http://localhost:8000/docs
 
-#### Video 앱
+#### Video, Music 앱
 - 데스크톱 창으로 실행되며 접속 주소가 없습니다.
 
 ## 📊 주요 API 엔드포인트
@@ -230,7 +262,7 @@ pnpm dev
 1. **포트 충돌**
    - 각 앱이 다른 포트를 사용하도록 설정 확인
    - Imagene: 8000 (백엔드), 5173 (프론트엔드)
-   - Video: 5174 (개발 모드에서만 사용)
+   - Video: 5174, Music: 5175 (개발 모드에서만 사용)
 
 2. **데이터베이스 연결 오류**
    - 환경 변수 설정 확인

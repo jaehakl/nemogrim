@@ -1,0 +1,35 @@
+:root {
+  color-scheme: dark;
+
+  /* 금속 패널 */
+  --color-panel: #2c2c3a;
+  --color-panel-light: #383849;
+  --color-panel-dark: #20202b;
+  --color-edge-light: #5f5f78;
+  --color-edge-dark: #0e0e14;
+  --color-grip: #b59a56;
+  --color-grip-dark: #5c4d28;
+
+  /* 화면(LCD) */
+  --color-screen: #05070a;
+  --color-screen-raised: #10141a;
+  --color-screen-line: #1c232b;
+  --color-green: #18e04a;
+  --color-green-dim: #0b4a1d;
+  --color-text: #35d65c;
+  --color-text-strong: #f4f7f4;
+  --color-text-muted: #7fa58a;
+  --color-label: #c9cad8;
+  --color-label-muted: #9394a8;
+  --color-selected: #1a2fb8;
+  --color-selected-soft: #131d5c;
+
+  /* 상태 */
+  --color-accent: #f0c13a;
+  --color-danger: #ff6b5e;
+  --color-focus: #f0c13a;
+
+  --font-sans: Pretendard, "Malgun Gothic", "Noto Sans KR", "Segoe UI", sans-serif;
+  --bevel-out: inset 1px 1px 0 var(--color-edge-light), inset -1px -1px 0 var(--color-edge-dark);
+  --bevel-in: inset 1px 1px 0 var(--color-edge-dark), inset -1px -1px 0 var(--color-edge-light);
+}

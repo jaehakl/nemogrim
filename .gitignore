@@ -51,6 +51,10 @@ apps/novelu/data/
 apps/video/data/
 apps/video/out/
 apps/video/test-results/
+apps/music/data/
+apps/music/out/
+apps/music/test-results/
 /Nemogrim Video.lnk
+/Nemogrim Music.lnk
 sample.jpg
 temp_*

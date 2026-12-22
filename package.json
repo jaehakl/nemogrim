@@ -6,6 +6,9 @@
     "build": "pnpm --filter nemogrim-video build",
     "start": "pnpm --filter nemogrim-video start",
     "test:video": "pnpm --filter nemogrim-video test",
+    "dev:music": "corepack pnpm --filter nemogrim-music dev",
+    "build:music": "corepack pnpm --filter nemogrim-music build",
+    "test:music": "corepack pnpm --filter nemogrim-music test",
     "dev:novelu": "corepack pnpm --filter nemogrim-novelu-ui dev",
     "build:novelu": "corepack pnpm --filter nemogrim-novelu-ui build",
     "test:novelu": "corepack pnpm --filter nemogrim-novelu-ui test"

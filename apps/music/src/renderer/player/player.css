@@ -1,0 +1,35 @@
+.player__top { display: grid; grid-template-columns: 136px 1fr; gap: 8px; padding: 2px 10px 0; }
+.display { display: flex; flex-direction: column; gap: 5px; height: 84px; padding: 6px 8px; }
+.display__time { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.display__status { fill: var(--color-green); }
+.display__status--loading { animation: blink 0.8s steps(2) infinite; }
+.lcd { display: block; height: 25px; }
+.lcd__on { fill: var(--color-green); }
+.lcd__off { fill: #0c1a10; }
+.spectrum, .spectrum canvas { display: block; width: 114px; height: 40px; }
+.spectrum { background: radial-gradient(circle, #1d2a22 0.6px, transparent 0.8px) 0 0 / 6px 6px; }
+.player__info { display: flex; flex-direction: column; justify-content: space-between; min-width: 0; height: 84px; }
+.player__title { padding: 4px 8px; color: var(--color-green); font-weight: 600; }
+.player__detail { overflow: hidden; padding: 0 2px; color: var(--color-label-muted); font-size: 11.5px; text-overflow: ellipsis; white-space: nowrap; }
+.player__info .btn { min-height: 22px; align-self: start; }
+.player__volume { display: flex; align-items: center; gap: 8px; font-size: 10px; font-weight: 700; color: var(--color-label-muted); }
+.player__level { width: 20px; text-align: right; font-variant-numeric: tabular-nums; }
+.slider--seek { flex: none; width: auto; margin: 7px 10px 6px; }
+.player__bottom { display: flex; align-items: center; gap: 6px; padding: 0 10px; }
+.player__bottom .key { min-height: 24px; padding: 2px 9px; font-size: 10.5px; }
+.transport { display: flex; margin-right: auto; }
+.transport .key { width: 34px; padding: 0; }
+
+.player--shaded .titlebar { height: 100%; }
+.player--shaded .titlebar__grip, .player--shaded h1 { display: none; }
+.player--shaded .marquee { flex: 1; color: var(--color-green); font-size: 12px; font-weight: 600; }
+.shade__time { color: var(--color-green); font: 700 12px/1 Consolas, monospace; white-space: pre; }
+
+.marquee { min-width: 0; overflow: hidden; white-space: nowrap; }
+.marquee > div { display: inline-flex; }
+.marquee--moving > div { animation: scroll var(--duration) linear infinite; }
+.marquee--moving span { padding-right: 40px; }
+.toasts { bottom: 6px; right: 6px; }
+@keyframes scroll { to { transform: translateX(-50%); } }
+@keyframes blink { 50% { opacity: 0.2; } }
+@media (prefers-reduced-motion: reduce) { .marquee--moving > div { animation: none; } }
