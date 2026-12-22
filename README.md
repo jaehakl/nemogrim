@@ -1,6 +1,6 @@
 # Nemogrim - AI 기반 멀티미디어 관리 플랫폼
 
-Nemogrim은 AI 기술을 활용한 이미지 생성 및 관리, 비디오 시청 기록 추적을 위한 통합 웹 플랫폼입니다. pnpm workspace를 기반으로 한 monorepo 구조로 구성되어 있으며, 각 앱은 독립적으로 실행 가능하면서도 공통 기술 스택을 공유합니다.
+Nemogrim은 AI 기술을 활용한 이미지 생성 및 관리, 로컬 영상 감상과 편집을 위한 통합 플랫폼입니다. pnpm workspace를 기반으로 한 monorepo 구조로 구성되어 있으며, 각 앱은 독립적으로 실행 가능하면서도 공통 기술 스택을 공유합니다.
 
 ## 🏗️ 프로젝트 구조
 
@@ -21,20 +21,12 @@ nemogrim/
 │   │       │   ├── components/ # UI 컴포넌트
 │   │       │   └── api/        # API 클라이언트
 │   │       └── package.json    # Node.js 의존성
-│   ├── video/                  # 비디오 관리 및 시청 기록 시스템
-│   │   ├── api/                # FastAPI 백엔드
-│   │   │   ├── app/
-│   │   │   │   ├── main.py     # API 엔드포인트
-│   │   │   │   ├── db.py       # 데이터베이스 모델
-│   │   │   │   └── service/    # 비즈니스 로직
-│   │   │   └── pyproject.toml  # Python 의존성
-│   │   ├── ui/                 # React 프론트엔드
-│   │   │   ├── src/
-│   │   │   │   ├── components/ # React 컴포넌트
-│   │   │   │   ├── api/        # API 통신 함수
-│   │   │   │   └── App.jsx     # 메인 앱 컴포넌트
-│   │   │   └── package.json    # Node.js 의존성
-│   │   └── video_files/        # 비디오 파일 저장 디렉토리
+│   ├── video/                  # 영상 플레이어 + 컷 편집 데스크톱 앱 (Electron)
+│   │   ├── src/main/           # DB, 파일 검색, FFmpeg, 내보내기
+│   │   ├── src/preload/        # 화면에 공개하는 IPC
+│   │   ├── src/renderer/       # React 19 화면
+│   │   ├── src/shared/         # 공용 타입과 타임라인 계산
+│   │   └── data/               # 로컬 DB와 썸네일 (Git 제외)
 │   └── keyframe/               # 장면 단위 영상 라이브러리
 │       ├── api/                # FastAPI + SQLite 백엔드
 │       ├── ui/                 # React 19 + TypeScript + Vite 프론트엔드
@@ -63,20 +55,19 @@ Stable Diffusion 기반의 AI 이미지 생성 및 관리 시스템으로, 연�
 - **Backend**: FastAPI, SQLAlchemy, PostgreSQL + pgvector, PyTorch, SentenceTransformers
 - **Frontend**: React 18, RSuite, Recharts, Context API
 
-### 2. Video - 비디오 관리 및 시청 기록 시스템
+### 2. Video - 영상 플레이어 + 컷 편집
 
-비디오 업로드, 재생, 시청 기록 관리, 즐겨찾기 기능을 제공하는 종합 비디오 관리 플랫폼입니다.
+로컬 영상을 복사하지 않고 경로만 등록해 보고 정리하며, 여러 영상의 구간을 이어붙여 나만의 영상을 만드는 데스크톱 앱입니다. 자세한 내용은 [apps/video/README.md](apps/video/README.md)를 참조하세요.
 
 #### 주요 기능
-- **비디오 관리**: 파일 업로드, 메타데이터 설정, 목록 조회 및 필터링
-- **시청 기록 추적**: 비디오 재생 시점과 시간 기록, 키워드 태깅
-- **즐겨찾기**: 중요 시청 기록 즐겨찾기 표시
-- **썸네일 생성**: 시청 시점의 썸네일 자동 생성
-- **파일 동기화**: 로컬 비디오 파일 자동 스캔 및 등록
+- **간편한 등록**: 파일과 폴더를 창에 끌어다 놓아 추가
+- **폭넓은 재생**: 직접 재생할 수 없는 형식은 FFmpeg로 실시간 변환
+- **정리**: 탐색용 제목, 메모, 태그, 검색과 태그 조합 필터, 표/타일 보기
+- **구간 즐겨찾기**: 영상의 특정 구간을 제목·설명·태그와 함께 등록
+- **컷 편집**: 여러 영상의 구간을 타임라인에서 이어붙이고 MP4로 내보내기
 
 #### 기술 스택
-- **Backend**: FastAPI, SQLAlchemy, SQLite, OpenCV, Pillow
-- **Frontend**: React 19, React Router, Vite, Axios, RSuite, Recharts
+- Electron, React 19, TypeScript, SQLite(`node:sqlite`), FFmpeg
 
 ### 3. Keyframe - 장면 단위 영상 라이브러리
 
@@ -139,15 +130,7 @@ pnpm install
 
 ### 3. Video 앱 설정
 
-```bash
-# 백엔드 설정
-cd apps/video/api
-poetry install
-
-# 프론트엔드 설정
-cd apps/video/ui
-pnpm install
-```
+루트의 `pnpm install`에 포함됩니다. PATH에서 실행 가능한 `ffmpeg`와 `ffprobe`가 필요하고, Electron 실행 파일은 처음 실행할 때 내려받습니다.
 
 ### 4. Keyframe 앱 설정
 
@@ -174,15 +157,6 @@ cp apps/imagene/api/env.example apps/imagene/api/.env
 # .env 파일을 편집하여 실제 값으로 수정
 ```
 
-#### Video 앱
-1. `apps/video/api/env.example` 파일을 참고하여 `apps/video/api/.env` 파일 생성 (선택사항)
-2. 필요한 경우 설정 값 수정
-
-```bash
-cp apps/video/api/env.example apps/video/api/.env
-# .env 파일을 편집하여 필요한 값으로 수정
-```
-
 **⚠️ 보안 주의사항**: 
 - 실제 비밀번호와 데이터베이스 정보는 절대 Git에 커밋하지 마세요
 - `.env` 파일은 `.gitignore`에 포함되어 있어 자동으로 제외됩니다
@@ -195,7 +169,7 @@ CREATE EXTENSION IF NOT EXISTS vector;
 ```
 
 #### Video (SQLite)
-자동으로 생성되며 별도 설정 불필요
+`apps/video/data/video.sqlite3`에 자동으로 생성되며 별도 설정 불필요
 
 #### Keyframe (SQLite)
 `apps/keyframe/data/keyframe.sqlite3`에 자동으로 생성되며 별도 설정 불필요
@@ -229,13 +203,11 @@ pnpm run dev
 
 **Video 앱:**
 ```bash
-# 백엔드 (포트 8001)
-cd apps/video/api/app
-poetry run uvicorn main:app --reload --host 0.0.0.0 --port 8001
+# 빌드 후 실행
+pnpm start
 
-# 프론트엔드 (포트 5174)
-cd apps/video/ui
-pnpm run dev
+# 개발 모드 (화면 코드 자동 반영)
+pnpm dev
 ```
 
 **Keyframe 앱:**
@@ -257,9 +229,7 @@ corepack pnpm dev
 - **API 문서**: http://localhost:8000/docs
 
 #### Video 앱
-- **프론트엔드**: http://localhost:5174
-- **백엔드 API**: http://localhost:8001
-- **API 문서**: http://localhost:8001/docs
+- 데스크톱 창으로 실행되며 접속 주소가 없습니다.
 
 #### Keyframe 앱
 - **프론트엔드**: http://127.0.0.1:5175
@@ -279,17 +249,6 @@ corepack pnpm dev
 - `POST /generate-offsprings/` - DNA 기반 이미지 생성
 - `GET /statistics/` - 이미지 생성 통계 조회
 
-### Video API
-- `POST /upload-video/` - 비디오 업로드
-- `GET /list-videos/` - 비디오 목록 조회
-- `GET /video/{video_id}` - 특정 비디오 조회
-- `POST /video-update/{video_id}` - 비디오 정보 수정
-- `DELETE /video/{video_id}` - 비디오 삭제
-- `POST /sync-video-files/` - 로컬 파일 동기화
-- `POST /history/` - 시청 기록 생성
-- `GET /history/{video_id}` - 비디오별 시청 기록 조회
-- `GET /favorites/` - 즐겨찾기 목록 조회
-
 ## 🎯 주요 기능 상세
 
 ### AI 이미지 생성 (Imagene)
@@ -298,21 +257,6 @@ corepack pnpm dev
 - 자동 반복 생성으로 대량 데이터셋 구축
 - DNA 기반 유전 알고리즘을 활용한 이미지 생성 최적화
 - 프롬프트 생성기와 키워드 관리 시스템
-
-### 비디오 파일 동기화 (Video)
-- `video_files/` 디렉토리의 비디오 파일을 자동으로 스캔
-- 파일명에서 배우와 제목을 자동 추출 (언더스코어 또는 하이픈 기준)
-- 지원 형식: MP4, AVI, MKV, MOV, WMV, FLV
-
-### 키워드 기반 필터링
-- 비디오별 키워드 태깅
-- 시청 기록별 추가 키워드
-- 다중 키워드 교집합 필터링
-
-### 썸네일 생성
-- 시청 시점의 비디오 프레임을 자동 캡처
-- OpenCV를 사용한 고성능 이미지 처리
-- 일괄 썸네일 생성 지원
 
 ## 🔧 개발 가이드
 
@@ -339,7 +283,7 @@ corepack pnpm dev
 1. **포트 충돌**
    - 각 앱이 다른 포트를 사용하도록 설정 확인
    - Imagene: 8000 (백엔드), 5173 (프론트엔드)
-   - Video: 8001 (백엔드), 5174 (프론트엔드)
+   - Video: 5174 (개발 모드에서만 사용)
    - Keyframe: 8002 (백엔드), 5175 (프론트엔드)
 
 2. **데이터베이스 연결 오류**
@@ -381,7 +325,8 @@ corepack pnpm dev
 
 - **v1.0.0**: 초기 버전 - Imagene 및 Video 앱 통합
 - **v0.0.1**: Imagene 앱 - AI 이미지 생성 및 관리 기능 구현
-- **v0.0.1**: Video 앱 - 비디오 관리 및 시청 기록 기능 구현
+- **v0.1.0**: Video 앱 - Electron 기반 플레이어와 컷 편집기로 새로 작성
+- **v0.0.1**: Video 앱 - 비디오 관리 및 시청 기록 기능 구현 (이후 제거)
 
 ---
 

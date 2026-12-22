@@ -5,6 +5,7 @@
     "dev": "pnpm --filter nemogrim-video dev",
     "build": "pnpm --filter nemogrim-video build",
     "start": "pnpm --filter nemogrim-video start",
+    "test:video": "pnpm --filter nemogrim-video test",
     "dev:keyframe": "corepack pnpm --filter nemogrim-keyframe-ui dev",
     "build:keyframe": "corepack pnpm --filter nemogrim-keyframe-ui build",
     "test:keyframe": "corepack pnpm --filter nemogrim-keyframe-ui test",
