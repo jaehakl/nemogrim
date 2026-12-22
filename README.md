@@ -21,15 +21,11 @@ nemogrim/
 │   │       │   ├── components/ # UI 컴포넌트
 │   │       │   └── api/        # API 클라이언트
 │   │       └── package.json    # Node.js 의존성
-│   ├── video/                  # 영상 플레이어 + 컷 편집 데스크톱 앱 (Electron)
-│   │   ├── src/main/           # DB, 파일 검색, FFmpeg, 내보내기
-│   │   ├── src/preload/        # 화면에 공개하는 IPC
-│   │   ├── src/renderer/       # React 19 화면
-│   │   ├── src/shared/         # 공용 타입과 타임라인 계산
-│   │   └── data/               # 로컬 DB와 썸네일 (Git 제외)
-│   └── keyframe/               # 장면 단위 영상 라이브러리
-│       ├── api/                # FastAPI + SQLite 백엔드
-│       ├── ui/                 # React 19 + TypeScript + Vite 프론트엔드
+│   └── video/                  # 영상 플레이어 + 컷 편집 데스크톱 앱 (Electron)
+│       ├── src/main/           # DB, 파일 검색, FFmpeg, 내보내기
+│       ├── src/preload/        # 화면에 공개하는 IPC
+│       ├── src/renderer/       # React 19 화면
+│       ├── src/shared/         # 공용 타입과 타임라인 계산
 │       └── data/               # 로컬 DB와 썸네일 (Git 제외)
 ├── package.json                # 루트 패키지 설정
 ├── pnpm-workspace.yaml         # pnpm workspace 설정
@@ -68,21 +64,6 @@ Stable Diffusion 기반의 AI 이미지 생성 및 관리 시스템으로, 연�
 
 #### 기술 스택
 - Electron, React 19, TypeScript, SQLite(`node:sqlite`), FFmpeg
-
-### 3. Keyframe - 장면 단위 영상 라이브러리
-
-원본 영상을 복사하지 않고 로컬 경로로 등록하고, 영상별 Scene timestamp와 AI 분석 결과를 관리하는 도구입니다.
-
-#### 주요 기능
-- **로컬 영상 색인**: 복수 파일 또는 폴더 전체를 경로 기준으로 중복 없이 등록
-- **백그라운드 분석**: FFmpeg로 영상 정보와 대표 썸네일 생성
-- **영상 라이브러리**: 카드형 목록, 처리 상태 표시, 무한 스크롤
-- **영상 상세 재생**: 브라우저 호환 원본 Range 스트리밍과 비호환 codec 차단
-- **Scene 생성**: 현재 프레임 snapshot, CLIP embedding, WD14 prompt·keyword 생성
-
-#### 기술 스택
-- **Backend**: FastAPI, SQLAlchemy, SQLite, FFmpeg, PyTorch, OpenAI CLIP, WD14
-- **Frontend**: React 19, TypeScript, React Router, Vite
 
 ## 🛠️ 공통 기술 스택
 
@@ -132,21 +113,7 @@ pnpm install
 
 루트의 `pnpm install`에 포함됩니다. PATH에서 실행 가능한 `ffmpeg`와 `ffprobe`가 필요하고, Electron 실행 파일은 처음 실행할 때 내려받습니다.
 
-### 4. Keyframe 앱 설정
-
-```bash
-# 백엔드 설정
-cd apps/keyframe/api
-poetry install
-
-# 프론트엔드는 저장소 루트 workspace 설치에 포함
-cd ../../..
-corepack pnpm install
-```
-
-Keyframe은 PATH에서 실행 가능한 `ffmpeg`와 `ffprobe`가 필요합니다.
-
-### 5. 환경 변수 설정
+### 4. 환경 변수 설정
 
 #### Imagene 앱
 1. `apps/imagene/api/env.example` 파일을 참고하여 `apps/imagene/api/.env` 파일 생성
@@ -161,7 +128,7 @@ cp apps/imagene/api/env.example apps/imagene/api/.env
 - 실제 비밀번호와 데이터베이스 정보는 절대 Git에 커밋하지 마세요
 - `.env` 파일은 `.gitignore`에 포함되어 있어 자동으로 제외됩니다
 
-### 6. 데이터베이스 설정
+### 5. 데이터베이스 설정
 
 #### Imagene (PostgreSQL + pgvector)
 ```sql
@@ -171,10 +138,7 @@ CREATE EXTENSION IF NOT EXISTS vector;
 #### Video (SQLite)
 `apps/video/data/video.sqlite3`에 자동으로 생성되며 별도 설정 불필요
 
-#### Keyframe (SQLite)
-`apps/keyframe/data/keyframe.sqlite3`에 자동으로 생성되며 별도 설정 불필요
-
-### 7. 애플리케이션 실행
+### 6. 애플리케이션 실행
 
 #### Windows에서 실행 (배치 파일 사용)
 ```bash
@@ -183,9 +147,6 @@ run_imagene.bat
 
 # Video 앱 실행
 run_video.bat
-
-# Keyframe 앱 실행
-run_keyframe.bat
 ```
 
 #### 수동 실행
@@ -210,18 +171,7 @@ pnpm start
 pnpm dev
 ```
 
-**Keyframe 앱:**
-```bash
-# 백엔드 (포트 8002)
-cd apps/keyframe/api
-poetry run uvicorn app.main:app --reload --host 127.0.0.1 --port 8002
-
-# 프론트엔드 (포트 5175)
-cd apps/keyframe/ui
-corepack pnpm dev
-```
-
-### 8. 접속 정보
+### 7. 접속 정보
 
 #### Imagene 앱
 - **프론트엔드**: http://localhost:5173
@@ -230,11 +180,6 @@ corepack pnpm dev
 
 #### Video 앱
 - 데스크톱 창으로 실행되며 접속 주소가 없습니다.
-
-#### Keyframe 앱
-- **프론트엔드**: http://127.0.0.1:5175
-- **백엔드 API**: http://127.0.0.1:8002
-- **API 문서**: http://127.0.0.1:8002/docs
 
 ## 📊 주요 API 엔드포인트
 
@@ -284,7 +229,6 @@ corepack pnpm dev
    - 각 앱이 다른 포트를 사용하도록 설정 확인
    - Imagene: 8000 (백엔드), 5173 (프론트엔드)
    - Video: 5174 (개발 모드에서만 사용)
-   - Keyframe: 8002 (백엔드), 5175 (프론트엔드)
 
 2. **데이터베이스 연결 오류**
    - 환경 변수 설정 확인
