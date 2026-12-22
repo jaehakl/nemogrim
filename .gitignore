@@ -48,5 +48,6 @@ alembic.ini
 **/video_files/
 **/figures/
 apps/keyframe/data/
+apps/novelu/data/
 sample.jpg
 temp_*

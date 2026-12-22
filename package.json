@@ -7,7 +7,10 @@
     "start": "pnpm --filter nemogrim-video start",
     "dev:keyframe": "corepack pnpm --filter nemogrim-keyframe-ui dev",
     "build:keyframe": "corepack pnpm --filter nemogrim-keyframe-ui build",
-    "test:keyframe": "corepack pnpm --filter nemogrim-keyframe-ui test"
+    "test:keyframe": "corepack pnpm --filter nemogrim-keyframe-ui test",
+    "dev:novelu": "corepack pnpm --filter nemogrim-novelu-ui dev",
+    "build:novelu": "corepack pnpm --filter nemogrim-novelu-ui build",
+    "test:novelu": "corepack pnpm --filter nemogrim-novelu-ui test"
   },
   "devDependencies": {
     "prettier": "^3.0.0",

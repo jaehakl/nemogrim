@@ -1,0 +1,339 @@
+.stage {
+  position: relative;
+  height: 100dvh;
+  isolation: isolate;
+  overflow: hidden;
+  background: #06060b;
+}
+.screen,
+.art,
+.art img,
+.art .night {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+}
+.screen {
+  z-index: -1;
+  cursor: pointer;
+  transition: filter 0.45s;
+}
+.art {
+  isolation: isolate;
+  margin: auto;
+  height: min(56.25vw, 100dvh);
+  aspect-ratio: 16/9;
+  max-width: 177.7778dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+}
+.art img {
+  object-fit: cover;
+}
+.fade {
+  animation: appear 0.72s ease-in-out both;
+}
+.hidden-ui .broken {
+  display: none;
+}
+.broken {
+  position: absolute;
+  top: 42%;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.waiting:not(.hidden-ui) .screen {
+  filter: brightness(0.56) saturate(0.8);
+}
+.top {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  padding: 1.2rem 2vw 3rem;
+  background: linear-gradient(#080914ed, #08091480 58%, transparent);
+  text-shadow: 0 1px 5px #0c0d1e;
+  pointer-events: none;
+}
+.top > * {
+  pointer-events: auto;
+}
+.top strong {
+  margin-left: 0.7rem;
+  max-width: min(33vw, 490px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.top small,
+.top .ghost {
+  color: #f2edf7;
+}
+.top select {
+  width: auto;
+  margin: 0;
+}
+.badge,
+.diff {
+  background: #7860bb42;
+  padding: 0.15rem 0.6rem;
+  font-size: 0.82rem;
+  color: #e3dcff;
+  border-radius: 0.5rem;
+}
+.menu {
+  position: absolute;
+  top: calc(100% - 2.5rem);
+  right: 2vw;
+  background: #151522f5;
+  padding: 0.6rem;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  gap: 0.3rem;
+}
+.menu button {
+  background: transparent;
+  border-color: transparent;
+  justify-content: flex-start;
+}
+.lower {
+  position: absolute;
+  inset: auto 0 max(3.8dvh, 16px);
+  width: min(1060px, 89vw);
+  margin: auto;
+  max-height: calc(100dvh - 110px);
+  overflow: auto;
+  border-radius: 18px;
+}
+.dialogue,
+.progress,
+.toast,
+.retry {
+  background: linear-gradient(110deg, #111126e6, #10121dd9 58%, #211d36d9);
+  border: 1px solid #f3e7ff38;
+  border-radius: 18px;
+  backdrop-filter: blur(20px);
+  animation: appear 0.32s both;
+}
+.dialogue {
+  padding: clamp(1.2rem, 2vw, 2rem) clamp(1.4rem, 3vw, 3rem) 1rem;
+}
+.words {
+  font: 500 clamp(1.25rem, 1.56vw, 1.6rem) / 1.85 var(--serif);
+  min-height: 5.5em;
+  cursor: pointer;
+  animation: appear 0.36s both;
+}
+.words .row {
+  margin-bottom: 0.6rem;
+  gap: 1rem;
+}
+.words p {
+  white-space: pre-wrap;
+}
+.words b {
+  color: var(--amber);
+  font-size: 0.88em;
+  padding-inline: 0.9rem;
+  border-left: 2px solid;
+  background: linear-gradient(90deg, #ffce9021, transparent);
+}
+.words small {
+  color: #c6c1db;
+  font-size: 0.72em;
+}
+.narration {
+  padding-top: 0.65em;
+  color: #efedf9;
+}
+.tools {
+  gap: 0.45rem;
+  border-top: 1px solid var(--line);
+  padding-top: 0.85rem;
+}
+.dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 20%;
+  margin-right: 0.4rem;
+}
+.dots i {
+  height: 6px;
+  width: 6px;
+  border-radius: 50%;
+  border: 1px solid var(--quiet);
+}
+.dots .filled {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.tools button:last-child {
+  color: var(--amber);
+}
+.expand {
+  display: grid;
+  transition:
+    grid-template-rows 0.32s ease,
+    opacity 0.28s;
+  grid-template-rows: 1fr;
+}
+.expand > div {
+  overflow: hidden;
+}
+.expand[aria-hidden='true'] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+.composer {
+  padding: 0.85rem 0.25rem 0.35rem;
+}
+.composer textarea {
+  flex: 1 1 260px;
+  margin: 0;
+  resize: none;
+}
+.composer textarea:focus {
+  outline-offset: -2px;
+}
+.toast,
+.progress,
+.retry {
+  align-self: center;
+  padding: 0.9rem 1.35rem;
+  font-size: 0.98rem;
+}
+.progress {
+  gap: 1rem;
+}
+.raw-stream {
+  margin: 0;
+  padding: 0.85rem 1rem;
+  max-height: 30dvh;
+  overflow: auto;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(8, 10, 18, 0.88);
+  color: #d6e4ff;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.modal-raw {
+  max-height: 62dvh;
+}
+.spinner {
+  width: 1.3rem;
+  height: 1.3rem;
+  border-radius: 50%;
+  border: 2px solid #ffffff36;
+  border-top-color: var(--amber);
+  animation: spin 1s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (max-width: 920px) {
+  .top > .row {
+    width: 100%;
+    justify-content: flex-end;
+  }
+  .top strong {
+    max-width: 48vw;
+  }
+  .lower {
+    width: 96vw;
+    max-height: calc(100dvh - 135px);
+  }
+  .tools,
+  .top > .row {
+    gap: 0.1rem;
+  }
+  .top .ghost,
+  .tools button.ghost {
+    padding: 0.5rem;
+  }
+}
+@media (max-width: 660px) {
+  .stage:not(.hidden-ui) .art {
+    bottom: auto;
+    top: 15%;
+  }
+  .top {
+    padding: 0.75rem 0.5rem 2rem;
+  }
+  .top > .row {
+    justify-content: space-between;
+  }
+  .top > .row .ghost svg,
+  .tools .ghost svg,
+  .dots {
+    display: none;
+  }
+  .top > .row .ghost {
+    padding: 0.4rem;
+  }
+  .top input {
+    max-width: 28vw;
+  }
+  .lower {
+    bottom: 1.3dvh;
+  }
+  .dialogue {
+    padding: 1rem;
+  }
+  .words {
+    font-size: 1.17rem;
+    min-height: 5em;
+    max-height: 25dvh;
+    overflow: auto;
+  }
+  .tools button,
+  .tools button.ghost {
+    padding: 0.45rem;
+    font-size: 0.84rem;
+  }
+  .tools small {
+    flex-basis: 100%;
+    margin-bottom: 0.25rem;
+  }
+  .tools .push {
+    margin-left: 0;
+    margin-right: auto;
+  }
+  .composer textarea {
+    flex-basis: 100%;
+  }
+}
+@media (max-height: 520px) {
+  .dialogue {
+    padding: 0.6rem 1rem;
+  }
+  .words {
+    font-size: 1rem;
+    min-height: 0;
+  }
+  .top {
+    padding-block: 0.4rem 1.5rem;
+  }
+  .tools {
+    margin-top: 0.5rem;
+    padding-top: 0.25rem;
+  }
+  .lower {
+    bottom: 1vh;
+    max-height: calc(100dvh - 95px);
+  }
+}
+@media (hover: hover) {
+  .top {
+    transition: opacity 0.55s;
+  }
+  .idle .top:not(:hover, :focus-within) {
+    opacity: 0.12;
+  }
+}

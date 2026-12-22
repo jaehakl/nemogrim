@@ -6,3 +6,4 @@ packages:
   - 'apps/video/*'
   - 'apps/imagene/*'
   - 'apps/keyframe/*'
+  - 'apps/novelu/*'
