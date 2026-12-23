@@ -7,16 +7,18 @@ import { api } from '../../lib/api'
 import { useStore } from '../../lib/store'
 import { attempt } from '../../state/feedback'
 import { asLibraryTrack, library } from '../../state/library'
+import { player } from '../../state/player'
 import { search, ui } from '../state'
 
 /** 태그와 메모. 여러 곡이면 태그만 한꺼번에 고친다. */
 export function DetailsDialog({ ids }: { ids: string[] }) {
   const data = useStore(library, (state) => state)
   const found = useStore(search, (state) => state.tracks)
+  const queue = useStore(player, (state) => state.queue)
   const [text, setText] = useState('')
   const listId = useId()
   const tracks = ids.flatMap((id) => {
-    const track = data.trackById.get(id) ?? found.find((item) => item.id === id)
+    const track = data.trackById.get(id) ?? found.find((item) => item.id === id) ?? queue.find((item) => item.track.id === id)?.track
     return track ? [asLibraryTrack(track)] : []
   })
   const counts = new Map<string, number>()

@@ -1,0 +1,58 @@
+[package]
+name = "nemogrim-file"
+version = "0.1.0"
+description = "미리보기 중심 파일 탐색기"
+edition = "2024"
+rust-version = "1.95"
+publish = false
+
+[dependencies]
+anyhow = "1"
+encoding_rs = "0.8"
+notify = "8"
+percent-encoding = "2"
+png = "0.18"
+portable-pty = "0.9"
+# 0.x라 API가 바뀔 수 있어 정확히 고정한다. preview/hwp.rs에서만 쓴다.
+rhwp = { version = "=0.9.3", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2.13", features = [] }
+windows-core = "0.61"
+
+[dependencies.windows]
+version = "0.61"
+features = [
+  "Win32_Foundation",
+  "Win32_Graphics_Gdi",
+  "Win32_Security",
+  "Win32_Storage_FileSystem",
+  "Win32_System_Com",
+  "Win32_System_Com_StructuredStorage",
+  "Win32_System_Console",
+  "Win32_System_Environment",
+  "Win32_System_JobObjects",
+  "Win32_System_DataExchange",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Memory",
+  "Win32_System_Ole",
+  "Win32_System_Registry",
+  "Win32_System_SystemServices",
+  "Win32_System_Threading",
+  "Win32_UI_HiDpi",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_Shell",
+  "Win32_UI_Shell_Common",
+  "Win32_UI_Shell_PropertiesSystem",
+  "Win32_UI_WindowsAndMessaging",
+]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[profile.release]
+strip = true
+
+# 개발 빌드에서도 문서 엔진은 빠르게 돌게 한다.
+[profile.dev.package.rhwp]
+opt-level = 2

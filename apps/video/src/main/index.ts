@@ -11,8 +11,11 @@ import { MediaServer } from './media/server'
 import { Thumbnails } from './media/thumbs'
 import { createMainWindow } from './window'
 
-const DATA_DIR = process.env.NEMOGRIM_VIDEO_DATA_DIR ?? join(app.getAppPath(), 'data')
+/** 배포본은 다시 빌드하면 폴더가 통째로 바뀌고 남에게 줄 수도 있으므로 데이터를 사용자 폴더에 둔다. */
+const DATA_DIR = process.env.NEMOGRIM_VIDEO_DATA_DIR ??
+  (app.isPackaged ? join(process.env.LOCALAPPDATA ?? app.getPath('appData'), 'Nemogrim Video') : join(app.getAppPath(), 'data'))
 
+if (app.isPackaged) process.env.NEMOGRIM_FFMPEG_DIR ??= join(process.resourcesPath, 'ffmpeg')
 mkdirSync(DATA_DIR, { recursive: true })
 app.setPath('userData', join(DATA_DIR, 'electron'))
 

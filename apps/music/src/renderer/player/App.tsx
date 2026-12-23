@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { FiMenu } from 'react-icons/fi'
 import { formatDuration } from '@shared/format'
 import type { PlayerState, Progress } from '@shared/types'
-import { Feedback } from '../components/Feedback'
 import { MenuButton } from '../components/Menu'
 import { api } from '../lib/api'
 import { usePreference } from '../lib/preferences'
@@ -10,9 +9,10 @@ import { useStore } from '../lib/store'
 import { LcdTime } from '../skin/LcdTime'
 import { Slider } from '../skin/Slider'
 import { Titlebar } from '../skin/Titlebar'
+import { openHome } from '../manager/actions'
 import { attempt } from '../state/feedback'
 import { account } from '../state/library'
-import { currentTrack, cycleRepeat, player, progress, REPEAT_LABEL, toggleShuffle, windows } from '../state/player'
+import { currentTrack, cycleRepeat, player, progress, REPEAT_LABEL, toggleAutoplay, toggleShuffle, windows } from '../state/player'
 import { Marquee } from './Marquee'
 import { Spectrum } from './Spectrum'
 
@@ -45,7 +45,7 @@ function Buttons() {
   )
 }
 
-export function App() {
+export function Player() {
   const state = useStore(player, (value) => value)
   const time = useStore(progress, (value) => value)
   const view = useStore(windows, (value) => value)
@@ -62,6 +62,7 @@ export function App() {
     { label: '항상 위', checked: view.alwaysOnTop, run: () => attempt(() => api.setAlwaysOnTop(!view.alwaysOnTop)) },
     { label: '두 배 크기', checked: view.scale === 2, run: () => attempt(() => api.setScale(view.scale === 2 ? 1 : 2)) },
     'separator' as const,
+    { label: '추천 고르기…', disabled: user.status !== 'ready', run: openHome },
     { label: '재생목록 동기화', disabled: user.status !== 'ready' || user.syncing, run: () => attempt(api.sync) },
     user.status === 'ready' ? { label: '로그아웃', run: () => attempt(api.logout) } : { label: '로그인', run: () => attempt(api.login) },
   ]
@@ -76,14 +77,15 @@ export function App() {
       </>}
     >
       <button type="button" title="최소화" aria-label="최소화" onClick={() => attempt(api.minimizeWindow)}>_</button>
-      <button type="button" title="접기" aria-label="접기" aria-pressed={view.shaded} onClick={() => attempt(() => api.setShaded(!view.shaded))}>▴</button>
+      {view.managerVisible && !view.shaded && <button type="button" title="최대화 / 복원" aria-label="최대화" onClick={() => attempt(api.maximizeWindow)}>□</button>}
+      <button type="button" title={view.shaded ? '플레이어 펼치기' : '한 줄로 접기'} aria-label="한 줄 접기" aria-pressed={view.shaded} onClick={() => attempt(() => api.setShaded(!view.shaded))}>{view.shaded ? '▾' : '▴'}</button>
       <button type="button" title="닫기" aria-label="닫기" onClick={() => attempt(api.hideWindow)}>×</button>
     </Titlebar>
   )
-  if (view.shaded) return <div className="frame player player--shaded">{titlebar}</div>
+  if (view.shaded) return <div className="player player--shaded">{titlebar}</div>
 
   return (
-    <div className="frame player">
+    <div className="player">
       {titlebar}
       <div className="player__top">
         <div className="screen display">
@@ -117,9 +119,9 @@ export function App() {
         <Buttons />
         <button type="button" className="key" aria-pressed={state.shuffle} title="셔플 (S)" onClick={toggleShuffle}>SHUF</button>
         <button type="button" className="key" aria-pressed={state.repeat !== 'off'} title={`${REPEAT_LABEL[state.repeat]} (R)`} aria-label={REPEAT_LABEL[state.repeat]} onClick={cycleRepeat}>{state.repeat === 'one' ? 'REP1' : 'REP'}</button>
-        <button type="button" className="key" aria-pressed={view.managerVisible} title="보관함 창" aria-label="보관함 창" onClick={() => attempt(api.toggleManager)}>PL</button>
+        <button type="button" className="key" aria-pressed={state.autoplay} title="추천 이어 듣기: 대기열이 끝나면 추천곡을 계속 재생" aria-label="추천 이어 듣기" onClick={toggleAutoplay}>AUTO</button>
+        <button type="button" className="key" aria-controls="library" aria-expanded={view.managerVisible} title={view.managerVisible ? '보관함 접기' : '보관함 펼치기'} aria-label="보관함" onClick={() => attempt(api.toggleManager)}>PL</button>
       </div>
-      <Feedback />
     </div>
   )
 }

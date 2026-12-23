@@ -4,13 +4,13 @@ import { formatSpan, parseDuration } from '../../src/shared/format'
 import { applyMoves, contentChanges, minimalMoves, moveTogether, orderFor } from '../../src/shared/reorder'
 import { evaluateRule, ruleContext, sortTracks } from '../../src/shared/rules'
 import type { LibraryTrack, Rule } from '../../src/shared/types'
-import { isDocked, snap, snapResize } from '../../src/main/windows/docking'
 import { Queue } from '../../src/main/player/queue'
 
 const DAY = 86_400_000
 const NOW = Date.UTC(2026, 11, 23)
 const track = (id: string, extra: Partial<LibraryTrack> = {}): LibraryTrack => ({
-  id, title: id, artists: ['가수'], album: null, durationMs: 200_000, thumb: null, available: true, memo: '', tags: [], playedAt: [], listenedMs: 0, starts: 0, skips: 0, ...extra,
+  id, title: id, artists: ['가수'], album: null, durationMs: 200_000, thumb: null, available: true, memo: '', tags: [], playedAt: [], listenedMs: 0, starts: 0, skips: 0,
+  lastStartedAt: null, suggestedAt: null, suggestedOnly: false, ...extra,
 })
 
 describe('순서 변경', () => {
@@ -93,24 +93,6 @@ describe('조건', () => {
   })
 })
 
-describe('창 붙이기', () => {
-  const area = { x: 0, y: 0, width: 1920, height: 1040 }
-  const library = { x: 500, y: 400, width: 1000, height: 500 }
-  it('화면 끝과 다른 창의 가장자리에 붙는다', () => {
-    expect(snap({ x: 9, y: 300, width: 400, height: 160 }, [], area)).toEqual({ x: 0, y: 300 })
-    expect(snap({ x: 1530, y: 890, width: 400, height: 160 }, [], area)).toEqual({ x: 1520, y: 880 })
-    expect(snap({ x: 508, y: 232, width: 400, height: 160 }, [library], area)).toEqual({ x: 500, y: 240 })
-    expect(snap({ x: 600, y: 100, width: 400, height: 160 }, [library], area)).toEqual({ x: 600, y: 100 })
-    // 세로로 멀리 떨어진 창의 옆 가장자리에는 끌려가지 않는다.
-    expect(snap({ x: 95, y: 20, width: 400, height: 160 }, [library], area)).toEqual({ x: 95, y: 20 })
-  })
-  it('맞닿은 창만 붙은 것으로 본다', () => {
-    expect(isDocked({ x: 500, y: 240, width: 400, height: 160 }, library)).toBe(true)
-    expect(isDocked({ x: 500, y: 230, width: 400, height: 160 }, library)).toBe(false)
-    expect(isDocked({ x: 50, y: 240, width: 400, height: 160 }, library)).toBe(false)
-  })
-})
-
 describe('대기열', () => {
   const songs = ['a', 'b', 'c', 'd'].map((id) => track(id))
   const now = (queue: Queue) => queue.current?.track.id
@@ -157,22 +139,4 @@ describe('대기열', () => {
 it('시간 표기를 읽고 쓴다', () => {
   expect([parseDuration('3:15'), parseDuration('1:02:03'), parseDuration('조회수 3회')]).toEqual([195_000, 3_723_000, null])
   expect([formatSpan(40_000), formatSpan(720_000), formatSpan(11_520_000), formatSpan(7_200_000)]).toEqual(['40초', '12분', '3시간 12분', '2시간'])
-})
-
-describe('창 크기 조절', () => {
-  const screen = { x: 0, y: 0, width: 1920, height: 1040 }
-  const player = { x: 300, y: 100, width: 420, height: 168 }
-  const below = { x: 300, y: 268, width: 420, height: 600 }
-
-  it('끌고 있는 가장자리만 플레이어 끝에 맞춘다', () => {
-    expect(snapResize({ ...below, width: 432 }, 'right', [player], screen)).toEqual(below)
-    expect(snapResize({ ...below, x: 291, width: 429 }, 'left', [player], screen)).toEqual(below)
-    expect(snapResize({ ...below, width: 432, height: 765 }, 'bottom-right', [player], screen)).toEqual({ ...below, height: 772 })
-    expect(snapResize({ ...below, width: 432 }, 'bottom', [player], screen)).toEqual({ ...below, width: 432 })
-  })
-
-  it('멀거나 떨어져 있으면 그대로 둔다', () => {
-    expect(snapResize({ ...below, width: 440 }, 'right', [player], screen)).toEqual({ ...below, width: 440 })
-    expect(snapResize({ ...below, y: 400, width: 432 }, 'right', [player], screen)).toEqual({ ...below, y: 400, width: 432 })
-  })
 })

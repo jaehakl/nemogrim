@@ -9,8 +9,8 @@ import type { PlayerBackend } from './player/backend'
 import type { PlayerController } from './player/controller'
 import { queryStats } from './stats/queries'
 import { importTakeout } from './stats/takeout'
-import type { Windows } from './windows/manager'
-import type { YoutubeApi } from './youtube/api'
+import type { MusicWindow } from './windows/manager'
+import { isMix, type YoutubeApi } from './youtube/api'
 
 interface Services {
   store: LibraryStore
@@ -19,7 +19,7 @@ interface Services {
   api: YoutubeApi
   player: PlayerController
   backend: PlayerBackend
-  windows: Windows
+  music: MusicWindow
   login: () => void
   logout: () => Promise<void>
   changed: () => void
@@ -30,18 +30,28 @@ type Handlers = {
 }
 
 export function registerIpc(services: Services): void {
-  const { store, sync, editor, api, player, backend, windows, changed } = services
-  /** 검색 결과. 재생하거나 목록에 넣는 곡만 DB에 남긴다. */
+  const { store, sync, editor, api, player, backend, music, changed } = services
+  /** 검색 결과와 고른 추천. 재생하거나 목록에 넣는 곡만 DB에 남긴다. */
   const found = new Map<string, Track>()
 
   function remember(ids: string[]): void {
     const known = new Set(store.tracks(ids).map((track) => track.id))
-    const added = [...new Set(ids)].flatMap((id) => (known.has(id) ? [] : found.get(id) ?? []))
+    // 추천곡은 듣기 전까지 대기열에만 있다.
+    const waiting = new Map(player.state.queue.map(({ track }) => [track.id, track]))
+    const added = [...new Set(ids)].flatMap((id) => (known.has(id) ? [] : found.get(id) ?? waiting.get(id) ?? []))
     if (added.length) store.saveTracks(added)
   }
   function tracksOf(ids: string[]): Track[] {
     remember(ids)
     return store.tracks(ids)
+  }
+
+  let choice = 0
+  /** 추천을 받는 동안 다른 곡을 틀었으면 null. 나중에 고른 것만 재생한다. */
+  async function latest<T>(answer: Promise<T>): Promise<T | null> {
+    const mine = ++choice
+    const value = await answer
+    return mine === choice ? value : null
   }
 
   /** 저장 후 목록 변경을 알리는 동작 */
@@ -57,7 +67,7 @@ export function registerIpc(services: Services): void {
     getLibrary: () => store.library(),
     getAccount: () => sync.account,
     getPlayer: () => ({ state: player.state, progress: player.position }),
-    getWindows: () => windows.state,
+    getWindows: () => music.state,
     getStats: (days) => queryStats(store.db, days),
 
     login: services.login,
@@ -70,26 +80,58 @@ export function registerIpc(services: Services): void {
       return page
     },
 
+    getHome: (filter) => api.home(filter),
+
     playTracks(ids, index) {
+      choice += 1
       const tracks = tracksOf(ids)
       // 모르는 곡이 빠져도 고른 곡부터 재생한다.
       player.playTracks(tracks, Math.max(0, tracks.length === ids.length ? index : tracks.findIndex((track) => track.id === ids[index])))
       changed()
     },
+    async startRadio(id) {
+      const [track] = tracksOf([id])
+      if (!track) throw new Error('곡을 찾을 수 없습니다')
+      const page = await latest(api.upNext({ videoId: id }))
+      if (!page) return
+      player.playStation(page, track)
+      changed()
+    },
+    async playHome({ kind, id }) {
+      if (kind === 'song' || isMix(id)) {
+        const page = await latest(api.upNext(kind === 'song' ? { videoId: id } : { playlistId: id }))
+        if (page) player.playStation(page, null)
+        return
+      }
+      const content = await latest(api.content(id))
+      if (!content) return
+      const tracks = content.entries.map((entry) => entry.track).filter((track) => track.available)
+      if (!tracks.length) throw new Error('재생할 수 있는 곡이 없습니다')
+      // 내 재생목록은 추천으로 새로 만난 곡이 아니다.
+      const mine = store.playlists().some((playlist) => playlist.id === id)
+      player.playTracks(tracks, player.state.shuffle ? Math.floor(Math.random() * tracks.length) : 0, !mine)
+    },
     enqueue: (ids, place) => player.enqueue(tracksOf(ids), place),
-    playKey: (key) => player.playKey(key),
+    playKey(key) {
+      choice += 1
+      player.playKey(key)
+    },
     removeKeys: (keys) => player.removeKeys(keys),
     moveKeys: (keys, before) => player.moveKeys(keys, before),
     play: () => player.play(),
     pause: () => player.pause(),
     toggle: () => player.toggle(),
-    stop: () => player.stop(),
+    stop() {
+      choice += 1
+      player.stop()
+    },
     next: () => player.next(),
     previous: () => player.previous(),
     seek: (positionMs) => player.seek(positionMs),
     setVolume: (volume) => player.setVolume(volume),
     setShuffle: (on) => player.setShuffle(on),
     setRepeat: (repeat) => player.setRepeat(repeat),
+    setAutoplay: (on) => player.setAutoplay(on),
     setSpectrum: (mode) => backend.setSpectrum(mode),
 
     createPlaylist(title, ids) {
@@ -144,26 +186,26 @@ export function registerIpc(services: Services): void {
     },
 
     dragWindow(moving) {
-      if (moving) windows.dragStart(this)
-      else windows.dragEnd()
+      if (moving) music.dragStart()
+      else music.dragEnd()
     },
-    toggleManager: () => windows.toggleLibrary(),
-    fitManager: () => windows.fitLibrary(),
+    toggleManager: () => music.toggleLibrary(),
     hideWindow() { this.close() },
     minimizeWindow() { this.minimize() },
     maximizeWindow() {
+      if (!this.isMaximizable()) return
       if (this.isMaximized()) this.unmaximize()
       else this.maximize()
     },
-    setShaded: (on) => windows.setShaded(on),
-    setScale: (scale) => windows.setScale(scale),
-    setAlwaysOnTop: (on) => windows.setAlwaysOnTop(on),
+    setShaded: (on) => music.setShaded(on),
+    setScale: (scale) => music.setScale(scale),
+    setAlwaysOnTop: (on) => music.setAlwaysOnTop(on),
   }
 
   for (const name of COMMANDS) {
     ipcMain.handle(name, async (event, ...args: unknown[]): Promise<Reply> => {
-      const window = [windows.player, windows.library].find((item) => !item.isDestroyed() && item.webContents === event.sender)
-      if (!window || event.senderFrame !== window.webContents.mainFrame) return { ok: false, message: '허용되지 않은 요청입니다' }
+      const { window } = music
+      if (window.isDestroyed() || event.sender !== window.webContents || event.senderFrame !== window.webContents.mainFrame) return { ok: false, message: '허용되지 않은 요청입니다' }
       try {
         return { ok: true, value: await (handlers[name] as (this: BrowserWindow, ...values: unknown[]) => unknown).apply(window, args) }
       } catch (error) {

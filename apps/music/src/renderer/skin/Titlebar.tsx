@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { api } from '../lib/api'
 import { attempt } from '../state/feedback'
 
-/** 줄무늬 제목 표시줄. 창 붙이기를 위해 이동은 main이 직접 처리한다. */
+/** 줄무늬 제목 표시줄. 더블 클릭과 창 이동을 구분한다. */
 export function Titlebar({ title, onDoubleClick, left, children }: {
   title: string
   onDoubleClick: () => void

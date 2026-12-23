@@ -1,14 +1,13 @@
-import { useSyncExternalStore } from 'react'
-import { AiOutlineColumnWidth } from 'react-icons/ai'
-import { FiRefreshCw } from 'react-icons/fi'
-import { Feedback } from '../components/Feedback'
+import { useRef, useSyncExternalStore } from 'react'
+import { FiRefreshCw, FiStar } from 'react-icons/fi'
 import { Splitter } from '../components/Splitter'
 import { api } from '../lib/api'
 import { usePreference } from '../lib/preferences'
 import { useStore } from '../lib/store'
-import { Titlebar } from '../skin/Titlebar'
 import { attempt } from '../state/feedback'
 import { account, library } from '../state/library'
+import { openHome } from './actions'
+import { HomeDialog } from './home/HomeDialog'
 import { DetailsDialog } from './library/DetailsDialog'
 import { Sidebar } from './library/Sidebar'
 import { TracksView } from './library/TracksView'
@@ -17,7 +16,7 @@ import { PickerDialog } from './playlist/PickerDialog'
 import { SmartDialog } from './rules/SmartDialog'
 import { SearchView } from './search/SearchView'
 import { StatsView } from './stats/StatsView'
-import { ui, viewKey } from './state'
+import { show, ui, viewKey } from './state'
 
 /** 플레이어와 폭을 맞춘 것처럼 좁으면 재생목록을 곡 목록 위에 쌓는다. manager.css의 기준과 같아야 한다. */
 const narrow = window.matchMedia('(max-width: 600px)')
@@ -45,31 +44,39 @@ function Content() {
   const title = useStore(library, (state) => (view.type === 'playlist' ? state.playlistById.get(view.id)?.title : view.type === 'smart' ? state.smartById.get(view.id)?.title : undefined))
   if (view.type === 'stats') return <StatsView />
   if (view.type === 'search') return <SearchView />
-  return <TracksView key={viewKey(view)} view={view} title={title ?? (view.type === 'queue' ? '재생 대기열' : view.type === 'all' ? '모든 곡' : '삭제된 목록')} />
+  return <TracksView key={viewKey(view)} view={view} title={title ?? (view.type === 'queue' ? '재생 대기열' : view.type === 'all' ? '모든 곡' : view.type === 'history' ? '재생 기록' : '삭제된 목록')}
+    toolbar={view.type === 'history' && (
+      <div className="segments" role="group" aria-label="기록 종류">
+        {([[false, '전체'], [true, '추천곡']] as const).map(([suggested, label]) => (
+          <button key={label} type="button" className="key" aria-pressed={view.suggested === suggested} onClick={() => show({ type: 'history', suggested })}>{label}</button>
+        ))}
+      </div>
+    )} />
 }
 
-export function App() {
+export function LibraryPanel() {
+  const body = useRef<HTMLDivElement>(null)
   const [side, setSide] = usePreference('sidebar', 210)
   const [sideHeight, setSideHeight] = usePreference('sidebarHeight', 180)
   const stacked = useSyncExternalStore(watchNarrow, () => narrow.matches)
   const syncing = useStore(account, (state) => state.syncing)
   const online = useStore(account, (state) => state.status === 'ready')
-  const { picker, smart, duplicates, details } = useStore(ui, (state) => state)
+  const { picker, smart, duplicates, details, home } = useStore(ui, (state) => state)
   return (
-    <div className="frame manager">
-      <Titlebar title="LIBRARY" onDoubleClick={() => attempt(api.maximizeWindow)}>
+    <div className="manager">
+      <header className="titlebar manager__header">
+        <h2>LIBRARY</h2>
+        <button type="button" title="추천 고르기" aria-label="추천 고르기" onClick={openHome}><FiStar /></button>
         <button type="button" title="지금 동기화" aria-label="지금 동기화" className={syncing ? 'is-syncing' : ''} disabled={!online || syncing} onClick={() => attempt(api.sync)}><FiRefreshCw /></button>
-        <button type="button" title="플레이어 폭에 맞춰 아래에 붙이기" aria-label="플레이어 폭에 맞추기" onClick={() => attempt(api.fitManager)}><AiOutlineColumnWidth /></button>
-        <button type="button" title="최대화" aria-label="최대화" onClick={() => attempt(api.maximizeWindow)}>□</button>
-        <button type="button" title="닫기 (재생은 계속됩니다)" aria-label="닫기" onClick={() => attempt(api.hideWindow)}>×</button>
-      </Titlebar>
+        <button type="button" title="보관함 접기" aria-label="보관함 접기" onClick={() => attempt(api.toggleManager)}>▴</button>
+      </header>
       <AccountBar />
-      <div className="manager__body" style={stacked
-        ? { gridTemplateRows: `min(${sideHeight}px, 45vh) 6px minmax(0, 1fr)`, gridTemplateColumns: 'minmax(0, 1fr)' }
+      <div ref={body} className="manager__body" style={stacked
+        ? { gridTemplateRows: `min(${sideHeight}px, 45%) 6px minmax(0, 1fr)`, gridTemplateColumns: 'minmax(0, 1fr)' }
         : { gridTemplateColumns: `${side}px 6px minmax(0, 1fr)` }}>
         <Sidebar />
         {stacked
-          ? <Splitter axis="y" value={sideHeight} min={60} max={() => Math.round(window.innerHeight * 0.45)} onChange={setSideHeight} label="재생목록 높이" />
+          ? <Splitter axis="y" value={sideHeight} min={60} max={() => Math.round((body.current?.clientHeight ?? 0) * 0.45)} onChange={setSideHeight} label="재생목록 높이" />
           : <Splitter axis="x" value={side} min={150} max={() => 420} onChange={setSide} label="보관함 너비" />}
         <Content />
       </div>
@@ -77,7 +84,7 @@ export function App() {
       {smart && <SmartDialog initial={smart} />}
       {duplicates && <DuplicatesDialog scope={duplicates} />}
       {details && <DetailsDialog ids={details} />}
-      <Feedback />
+      {home && <HomeDialog />}
     </div>
   )
 }

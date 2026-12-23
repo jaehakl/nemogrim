@@ -7,9 +7,9 @@
   "main": "./out/main/index.js",
   "scripts": {
     "dev": "electron-vite dev",
-    "bundle": "electron-vite build && electron scripts/shortcut.mjs",
+    "bundle": "electron-vite build && node ../../scripts/release-electron.mjs music",
     "build": "pnpm typecheck && pnpm bundle",
-    "start": "pnpm bundle && electron .",
+    "start": "electron-vite build && electron .",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",

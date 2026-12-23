@@ -1,13 +1,14 @@
 import { Innertube } from 'youtubei.js'
-import type { SearchKind, SearchPage } from '@shared/types'
-import type { EditAction, RemoteContent, RemotePlaylist, YoutubeApi } from './api'
-import { parseContent, parseLibrary, parseSearch, nextToken, collect } from './parse'
+import type { Home, HomeSection, SearchKind, SearchPage } from '@shared/types'
+import type { EditAction, RemoteContent, RemotePlaylist, UpNext, UpNextRequest, YoutubeApi } from './api'
+import { parseContent, parseHome, parseLibrary, parsePanel, parseSearch, nextToken, collect } from './parse'
 
 const SEARCH_PARAMS: Record<SearchKind, string> = {
   songs: 'EgWKAQIIAWoKEAkQBRAKEAMQBA%3D%3D',
   videos: 'EgWKAQIQAWoKEAkQBRAKEAMQBA%3D%3D',
 }
 const MAX_PAGES = 100
+const MAX_HOME_PAGES = 6
 
 const toRequest = (action: EditAction) => {
   switch (action.type) {
@@ -94,6 +95,30 @@ export class YoutubeClient implements YoutubeApi {
 
   async search(query: string, kind: SearchKind, next?: string): Promise<SearchPage> {
     return parseSearch(await this.send('/search', next ? { continuation: next } : { query, params: SEARCH_PARAMS[kind] }, true))
+  }
+
+  async upNext(request: UpNextRequest): Promise<UpNext> {
+    const args = 'next' in request ? { continuation: request.next }
+      : 'videoId' in request ? { videoId: request.videoId, playlistId: `RDAMVM${request.videoId}`, params: 'wAEB' }
+        : { playlistId: request.playlistId }
+    const data = await this.send('/next', { ...args, isAudioOnly: true, enablePersistentPlaylistPanel: true, tunerSettingValue: 'AUTOMIX_SETTING_NORMAL' }, true)
+    const page = parsePanel(data)
+    if (!page) throw new Error('추천곡 응답을 읽지 못했습니다')
+    return page
+  }
+
+  async home(filter?: string): Promise<Home> {
+    let page = parseHome(await this.send('/browse', { browseId: 'FEmusic_home', ...(filter && { params: filter }) }, true))
+    if (!page.found) throw new Error('추천 응답을 읽지 못했습니다')
+    const { filters } = page
+    const sections = [...page.sections]
+    for (let count = 1; page.next && count < MAX_HOME_PAGES; count += 1) {
+      page = parseHome(await this.send('/browse', { continuation: page.next }, true))
+      sections.push(...page.sections)
+    }
+    // 맞춤 믹스는 홈에서 한참 아래에 있을 때가 많아 앞으로 옮긴다.
+    const mixed = (section: HomeSection) => Number(section.items.every((item) => item.kind === 'mix'))
+    return { filters, sections: sections.sort((a, b) => mixed(b) - mixed(a)) }
   }
 
   async create(title: string): Promise<string> {

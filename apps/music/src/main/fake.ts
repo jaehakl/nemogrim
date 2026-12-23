@@ -1,6 +1,6 @@
-import type { SearchKind, SearchPage, SpectrumMode, Track } from '@shared/types'
+import type { Home, SearchKind, SearchPage, SpectrumMode, Track } from '@shared/types'
 import type { BackendEvent, PlayerBackend } from './player/backend'
-import type { EditAction, RemoteContent, RemotePlaylist, YoutubeApi } from './youtube/api'
+import type { EditAction, RemoteContent, RemotePlaylist, UpNext, UpNextRequest, YoutubeApi } from './youtube/api'
 
 const song = (id: string, title: string, artist: string, album: string | null, seconds: number, available = true): Track =>
   ({ id, title, artists: [artist], album, durationMs: seconds * 1000, thumb: null, available })
@@ -16,6 +16,8 @@ const SONGS = [
 /** 테스트용 유튜브. 실제 계정과 네트워크를 쓰지 않는다. */
 export class FakeYoutube implements YoutubeApi {
   private nextId = 1
+  /** 추천으로 준 곡. 목록에 넣어도 같은 곡이어야 한다. */
+  private readonly served = new Map<string, Track>()
   readonly lists = new Map<string, RemotePlaylist & { entries: { setId: string; track: Track }[] }>()
   /** 다음 편집 요청을 이 횟수만큼 성공시킨 뒤 실패하게 한다. */
   failAfter: number | null = null
@@ -54,6 +56,26 @@ export class FakeYoutube implements YoutubeApi {
     return { tracks: [extra, ...this.songs.filter((track) => `${track.title} ${track.artists.join()}`.toLowerCase().includes(text))], next: null }
   }
 
+  /** 부를 때마다 처음 보는 추천곡 6개를 준다. */
+  async upNext(request: UpNextRequest): Promise<UpNext> {
+    const page = 'next' in request ? Number(request.next) : 1
+    const tracks = Array.from({ length: 6 }, (_, index) => song(`r${page}${index}`, `추천곡 ${page}-${index + 1}`, '추천 가수', '추천 앨범', 180 + index))
+    for (const track of tracks) this.served.set(track.id, track)
+    return { tracks, next: String(page + 1) }
+  }
+
+  async home(filter?: string): Promise<Home> {
+    const card = (kind: Home['sections'][number]['items'][number]['kind'], id: string, title: string, detail: string) => ({ kind, id, title, detail, thumb: null })
+    return {
+      filters: [{ title: '운동', params: 'workout' }, { title: '집중', params: 'focus' }],
+      sections: [
+        { title: '맞춤 믹스', items: Array.from({ length: 8 }, (_, index) => card('mix', `RDTMAK-${index}`, `${filter ? '운동 ' : ''}내 믹스 ${index + 1}`, 'Low Tide Club, 김단비, 오월의 정원')) },
+        { title: '추천 재생목록', items: [card('playlist', 'PL-other', '친구의 목록', '재생목록 • 2곡')] },
+        { title: '빠른 선곡', items: [card('song', 'r10', '추천곡 1-1', '추천 가수')] },
+      ],
+    }
+  }
+
   async create(title: string): Promise<string> {
     const id = `PL-new${this.nextId++}`
     this.lists.set(id, { id, title, kind: 'account', editable: true, thumb: null, entries: [] })
@@ -74,7 +96,7 @@ export class FakeYoutube implements YoutubeApi {
     for (const action of actions) {
       if (action.type === 'rename') list.title = action.title
       else if (action.type === 'add') {
-        const track = this.songs.find((item) => item.id === action.trackId) ?? song(action.trackId, `${action.trackId} (검색한 곡)`, '새 가수', '새 앨범', 210)
+        const track = this.songs.find((item) => item.id === action.trackId) ?? this.served.get(action.trackId) ?? song(action.trackId, `${action.trackId} (검색한 곡)`, '새 가수', '새 앨범', 210)
         list.entries.push(this.wrap(track))
       } else {
         const index = list.entries.findIndex((entry) => entry.setId === action.setId)

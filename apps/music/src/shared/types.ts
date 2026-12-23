@@ -19,6 +19,12 @@ export interface LibraryTrack extends Track {
   /** 앱에서 재생을 시작한 횟수와 그중 건너뛴 횟수. 가져온 기록은 들은 시간을 몰라 넣지 않는다. */
   starts: number
   skips: number
+  /** 마지막으로 재생을 시작한 시각. 바로 넘긴 재생도 포함한다. */
+  lastStartedAt: number | null
+  /** 추천으로 마지막에 재생한 시각 */
+  suggestedAt: number | null
+  /** 추천으로 처음 들었고 아직 재생목록, 태그, 메모 어디에도 담지 않은 곡. 재생 기록에만 보인다. */
+  suggestedOnly: boolean
 }
 
 /** 목록 안의 곡 하나. 같은 곡이 두 번 있어도 setId는 다르다. */
@@ -100,6 +106,10 @@ export type Repeat = 'off' | 'all' | 'one'
 export interface QueueItem {
   key: number
   track: Track
+  /** 유튜브 뮤직이 추천한 곡 */
+  suggested: boolean
+  /** 대기열이 모자라 자동으로 이어 붙인 곡 */
+  auto: boolean
 }
 
 export interface PlayerState {
@@ -109,6 +119,8 @@ export interface PlayerState {
   volume: number
   shuffle: boolean
   repeat: Repeat
+  /** 대기열이 끝나면 추천곡을 이어서 재생한다. */
+  autoplay: boolean
   ad: boolean
 }
 
@@ -129,6 +141,26 @@ export interface WindowState {
 export interface SearchPage {
   tracks: Track[]
   next: string | null
+}
+
+/** 유튜브 뮤직 홈의 카드 하나. id는 song이면 videoId, 나머지는 재생목록 ID */
+export interface HomeItem {
+  kind: 'mix' | 'playlist' | 'album' | 'song'
+  id: string
+  title: string
+  detail: string
+  thumb: string | null
+}
+
+export interface HomeSection {
+  title: string
+  items: HomeItem[]
+}
+
+export interface Home {
+  /** 운동, 집중 같은 분위기. params는 유튜브에 그대로 돌려주는 값 */
+  filters: { title: string; params: string }[]
+  sections: HomeSection[]
 }
 
 export type SearchKind = 'songs' | 'videos'

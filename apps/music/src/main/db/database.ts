@@ -1,6 +1,6 @@
 import { DatabaseSync } from 'node:sqlite'
 
-const SCHEMA_VERSION = 1
+const SCHEMA_VERSION = 2
 
 const SCHEMA = `
   CREATE TABLE tracks (
@@ -54,6 +54,7 @@ const SCHEMA = `
     counted INTEGER NOT NULL DEFAULT 0,   -- 통계에서 1회로 세는 재생
     skipped INTEGER NOT NULL DEFAULT 0,
     source TEXT NOT NULL CHECK (source IN ('app', 'takeout')),
+    suggested INTEGER NOT NULL DEFAULT 0, -- 유튜브 뮤직의 추천으로 재생
     UNIQUE (track_id, started_at, source)
   );
   CREATE INDEX ix_plays_started ON plays(started_at);
@@ -76,13 +77,23 @@ const SCHEMA = `
   ) WITHOUT ROWID;
 `
 
+/** 각 버전의 DB를 바로 다음 버전으로 바꾸는 SQL */
+const MIGRATIONS: Record<number, string> = {
+  1: 'ALTER TABLE plays ADD COLUMN suggested INTEGER NOT NULL DEFAULT 0;',
+}
+
 export function openDatabase(path: string): DatabaseSync {
   const db = new DatabaseSync(path)
   db.exec('PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;')
   const { user_version: version } = db.prepare('PRAGMA user_version').get() as { user_version: number }
   if (version === 0) {
     transaction(db, () => db.exec(`${SCHEMA} PRAGMA user_version = ${SCHEMA_VERSION};`))
-  } else if (version !== SCHEMA_VERSION) {
+  } else if (version < SCHEMA_VERSION) {
+    transaction(db, () => {
+      for (let from = version; from < SCHEMA_VERSION; from += 1) db.exec(MIGRATIONS[from])
+      db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`)
+    })
+  } else if (version > SCHEMA_VERSION) {
     db.close()
     throw new Error(
       `DB 스키마 버전(v${version})이 현재 앱(v${SCHEMA_VERSION})과 다릅니다. ` +

@@ -42,8 +42,8 @@ svg { flex: none; }
 .btn--danger { color: var(--color-danger); }
 .icon-btn { display: inline-grid; place-items: center; width: 22px; height: 22px; color: inherit; }
 .icon-btn:hover:not(:disabled) { color: var(--color-accent); }
-.key[aria-pressed]::before { content: ''; width: 5px; height: 5px; background: var(--color-green-dim); box-shadow: 0 0 0 1px #000; }
-.key[aria-pressed="true"]::before { background: var(--color-green); }
+.key[aria-pressed]::before, .key[aria-controls="library"]::before { content: ''; width: 5px; height: 5px; background: var(--color-green-dim); box-shadow: 0 0 0 1px #000; }
+.key[aria-pressed="true"]::before, .key[aria-controls="library"][aria-expanded="true"]::before { background: var(--color-green); }
 
 /* 입력 */
 .field {

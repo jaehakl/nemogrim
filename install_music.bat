@@ -19,6 +19,7 @@ exit /b 0
 :failed
 echo.
 echo Nemogrim Music could not be installed or started. See the message above.
+echo If the app is already open, close it and try again.
 pause
 endlocal
 exit /b 1

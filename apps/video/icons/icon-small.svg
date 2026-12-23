@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+  <!-- 24px 이하에서 쓰는 단순한 모양 -->
+  <rect width="16" height="16" rx="3" fill="#191d26"/>
+  <rect x="2" y="3" width="12" height="10" rx="1.200" fill="#3d8fe8"/>
+  <rect x="3" y="4" width="10" height="8" rx=".4" fill="#0b1420"/>
+  <path d="M6 5v6l5-3z" fill="#8cc4ff"/>
+</svg>

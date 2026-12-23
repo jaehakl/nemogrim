@@ -54,7 +54,14 @@ apps/video/test-results/
 apps/music/data/
 apps/music/out/
 apps/music/test-results/
+apps/file/data/
+apps/file/test-results/
+apps/file/public/pdfjs/
+apps/file/src-tauri/target/
+apps/file/src-tauri/gen/
 /Nemogrim Video.lnk
 /Nemogrim Music.lnk
+/Nemogrim File.lnk
+/releases/
 sample.jpg
 temp_*

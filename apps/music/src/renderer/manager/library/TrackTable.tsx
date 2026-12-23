@@ -166,7 +166,7 @@ export function TrackTable(props: TableProps) {
             >
               <span role="gridcell" className="is-number">{hasPosition ? `${row.position}.` : ''}</span>
               <span role="gridcell" className="row__title" title={track.available ? track.title : `${track.title} (재생할 수 없음)`}>
-                <span>{track.title}</span>{track.tags.map((tag) => <small key={tag}>#{tag}</small>)}
+                <span>{track.title}</span>{row.suggested && <small className="row__mark">추천</small>}{track.tags.map((tag) => <small key={tag}>#{tag}</small>)}
               </span>
               {columns.map((column) => <span key={column.key} role="gridcell" className={column.number ? 'is-number' : ''} title={column.number ? undefined : column.render(row)}>{column.render(row)}</span>)}
             </div>

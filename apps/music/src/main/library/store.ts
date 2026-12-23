@@ -24,6 +24,12 @@ function requireTitle(value: string): string {
   return title.slice(0, 150)
 }
 
+/** 처음 보는 곡이면 저장하고 true를 돌려준다. */
+export function addTrack(db: DatabaseSync, track: Track): boolean {
+  return db.prepare('INSERT OR IGNORE INTO tracks (id, title, artists, album, duration_ms, thumb, available) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    .run(track.id, track.title, JSON.stringify(track.artists), track.album, track.durationMs, track.thumb, Number(track.available)).changes > 0
+}
+
 export class LibraryStore {
   constructor(readonly db: DatabaseSync) {}
 
@@ -36,13 +42,18 @@ export class LibraryStore {
   library(): Library {
     const tags = this.group('SELECT track_id, name FROM track_tags JOIN tags ON tags.id = tag_id ORDER BY name', (row) => row.name as string)
     const plays = this.group('SELECT track_id, started_at FROM plays WHERE counted = 1 ORDER BY started_at', (row) => row.started_at as number)
-    const totals = new Map(this.all(`SELECT track_id, SUM(listened_ms) AS listened, SUM(source = 'app') AS starts, SUM(skipped) AS skips
+    const totals = new Map(this.all(`SELECT track_id, SUM(listened_ms) AS listened, SUM(source = 'app') AS starts, SUM(skipped) AS skips,
+      MIN(started_at) AS first, MAX(started_at) AS last,
+      MIN(CASE WHEN suggested THEN started_at END) AS first_suggested, MAX(CASE WHEN suggested THEN started_at END) AS last_suggested
       FROM plays GROUP BY track_id`).map((row) => [row.track_id as string, row]))
+    const kept = new Set(this.all('SELECT track_id FROM playlist_items UNION SELECT track_id FROM track_tags').map((row) => row.track_id as string))
     const tracks = this.all('SELECT * FROM tracks ORDER BY title').map((row): LibraryTrack => {
       const total = totals.get(row.id)
       return {
         ...toTrack(row), memo: row.memo, tags: tags.get(row.id) ?? [], playedAt: plays.get(row.id) ?? [],
         listenedMs: total?.listened ?? 0, starts: total?.starts ?? 0, skips: total?.skips ?? 0,
+        lastStartedAt: total?.last ?? null, suggestedAt: total?.last_suggested ?? null,
+        suggestedOnly: total !== undefined && total.first === total.first_suggested && !row.memo && !kept.has(row.id),
       }
     })
     return {

@@ -1,0 +1,61 @@
+.preview { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.preview__bar { display: flex; flex: none; gap: 4px; align-items: center; height: 42px; padding: 0 10px 0 14px; border-bottom: 1px solid var(--color-border); background: var(--color-bg-elevated); }
+.preview__name { flex: 1; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.preview__status { padding: 0 8px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.preview__body { position: relative; flex: 1; min-height: 0; }
+.viewer { position: absolute; inset: 0; display: flex; flex-direction: column; }
+/* 마크다운의 편집 화면처럼 뷰어 안에 든 뷰어는 남은 자리만 쓴다. */
+.viewer .viewer { position: relative; inset: auto; flex: 1; min-height: 0; }
+.viewer__body { position: relative; flex: 1; min-height: 0; }
+.viewer__scroll { position: relative; flex: 1; min-height: 0; overflow: auto; background: #23262d; }
+.viewer__scroll:focus-visible, .pdf:focus-visible { outline: 0; }
+.viewer__tabs { flex: none; padding: 5px 10px; border-bottom: 1px solid var(--color-border); }
+.search-bar { display: flex; flex: none; gap: 4px; align-items: center; padding: 6px 10px; border-bottom: 1px solid var(--color-border); background: var(--color-surface); }
+.search-bar .field { flex: 1; min-width: 0; height: 28px; }
+.search-bar__result { min-width: 70px; padding: 0 6px; color: var(--color-text-muted); font-size: var(--font-size-sm); text-align: center; white-space: nowrap; }
+
+.hwp { position: relative; }
+.hwp__page { position: absolute; top: 0; left: 50%; overflow: hidden; background: #fff; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4); }
+.hwp__page img { display: block; width: 100%; height: 100%; }
+.hwp__overlay { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
+.hwp-text { position: absolute; inset: 0; color: transparent; font-family: sans-serif; line-height: 1; user-select: text; }
+.hwp-text span span { position: absolute; transform-origin: 0 0; white-space: pre; cursor: text; }
+.hwp-text ::selection { background: rgba(60, 130, 255, 0.35); }
+.mark { position: absolute; background: rgba(255, 213, 0, 0.45); mix-blend-mode: multiply; }
+.mark--current { background: rgba(255, 128, 0, 0.7); }
+
+.pdf { position: absolute; inset: 0; overflow: auto; background: #23262d; }
+.pdf .pdfViewer { --page-margin: 7px auto; --page-border: 0; user-select: text; }
+.pdfViewer .page { box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4); }
+
+.code { flex: 1; min-height: 0; background: #282c34; }
+.code .cm-editor { height: 100%; }
+.code .cm-editor.cm-focused { outline: 0; }
+.code .cm-scroller { font-family: Consolas, 'D2Coding', 'Malgun Gothic', monospace; user-select: text; }
+.code .cm-panels { border-color: var(--color-border); background: var(--color-surface); color: var(--color-text); }
+
+.markdown { max-width: 860px; min-height: 100%; margin: 0 auto; padding: 28px 36px 60px; background: var(--color-bg-elevated); line-height: 1.7; user-select: text; overflow-wrap: anywhere; }
+.markdown h1, .markdown h2 { padding-bottom: 6px; border-bottom: 1px solid var(--color-border); }
+.markdown h1, .markdown h2, .markdown h3, .markdown h4 { margin: 1.4em 0 0.6em; line-height: 1.35; }
+.markdown > :first-child { margin-top: 0; }
+.markdown p, .markdown ul, .markdown ol, .markdown pre, .markdown table, .markdown blockquote { margin: 0 0 1em; }
+.markdown ul, .markdown ol { padding-left: 1.7em; list-style: revert; }
+.markdown a { color: var(--color-info); }
+.markdown code { padding: 2px 5px; border-radius: 4px; background: var(--color-surface-strong); font: 0.9em Consolas, 'D2Coding', 'Malgun Gothic', monospace; }
+.markdown pre { padding: 14px; overflow: auto; border-radius: var(--radius-sm); background: var(--color-bg); }
+.markdown pre code { padding: 0; background: none; }
+.markdown blockquote { padding-left: 14px; border-left: 3px solid var(--color-border-strong); color: var(--color-text-muted); }
+.markdown table { display: block; overflow: auto; border-collapse: collapse; }
+.markdown th, .markdown td { padding: 6px 12px; border: 1px solid var(--color-border-strong); }
+.markdown img { max-width: 100%; }
+.markdown hr { border: 0; border-top: 1px solid var(--color-border); }
+::highlight(found) { background: rgba(255, 213, 0, 0.4); }
+::highlight(found-current) { background: #ff8c1a; color: #000; }
+
+.image { display: grid; padding: 12px; cursor: grab; }
+.image:active { cursor: grabbing; }
+.image img { margin: auto; background: repeating-conic-gradient(#3a3f4a 0 25%, #30343d 0 50%) 0 0 / 16px 16px; }
+.media { place-content: center; align-items: center; padding: 20px; background: #000; }
+.media video { max-width: 100%; max-height: 100%; }
+.media audio { width: min(480px, 100%); }
+.native { position: relative; flex: 1; min-height: 0; background: #23262d; }

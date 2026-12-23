@@ -8,6 +8,8 @@ export interface Row {
   key: string
   track: LibraryTrack
   position: number
+  /** 추천곡 표시를 붙일지 */
+  suggested?: boolean
 }
 
 export const SORT_LABEL: Record<SortKey, string> = {
@@ -24,9 +26,14 @@ export const defaultSort = (view: View): Sort => ({ key: view.type === 'all' ? '
 export function buildRows(view: View, data: LibraryState, queue: PlayerState['queue'], found: Track[]): Row[] {
   const plain = (tracks: LibraryTrack[]) => tracks.map((track, index) => ({ key: track.id, track, position: index + 1 }))
   switch (view.type) {
-    case 'all': return plain(data.tracks)
+    case 'all': return plain(data.tracks.filter((track) => !track.suggestedOnly))
     case 'search': return plain(found.map((track) => data.trackById.get(track.id) ?? asLibraryTrack(track)))
-    case 'queue': return queue.map((item, index) => ({ key: String(item.key), track: data.trackById.get(item.track.id) ?? asLibraryTrack(item.track), position: index + 1 }))
+    case 'queue': return queue.map((item, index) => ({ key: String(item.key), track: data.trackById.get(item.track.id) ?? asLibraryTrack(item.track), position: index + 1, suggested: item.suggested }))
+    case 'history': {
+      const at = (track: LibraryTrack) => (view.suggested ? track.suggestedAt : track.lastStartedAt)
+      const heard = data.tracks.filter((track) => at(track) !== null).sort((a, b) => at(b)! - at(a)!)
+      return plain(heard).map((row) => ({ ...row, suggested: !view.suggested && row.track.suggestedAt !== null }))
+    }
     case 'playlist': return (data.playlistById.get(view.id)?.items ?? []).flatMap((item, index) => {
       const track = data.trackById.get(item.trackId)
       return track ? [{ key: item.setId, track, position: index + 1 }] : []

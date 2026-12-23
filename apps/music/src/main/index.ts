@@ -10,36 +10,36 @@ import { LibrarySync } from './library/sync'
 import type { PlayerBackend } from './player/backend'
 import { PlayerController, type SavedPlayer } from './player/controller'
 import { PlayRecorder } from './stats/recorder'
-import { Windows, type SavedWindows } from './windows/manager'
+import type { WindowSettings } from './windows/layout'
+import { MusicWindow } from './windows/manager'
 import type { YoutubeApi } from './youtube/api'
 import { YoutubeClient } from './youtube/client'
 import { YoutubeWindow } from './youtube/window'
 
-const DATA_DIR = process.env.NEMOGRIM_MUSIC_DATA_DIR ?? join(app.getAppPath(), 'data')
+/** 배포본은 다시 빌드하면 폴더가 통째로 바뀌고 남에게 줄 수도 있으므로 데이터를 사용자 폴더에 둔다. */
+const DATA_DIR = process.env.NEMOGRIM_MUSIC_DATA_DIR ??
+  (app.isPackaged ? join(process.env.LOCALAPPDATA ?? app.getPath('appData'), 'Nemogrim Music') : join(app.getAppPath(), 'data'))
 const FAKE = process.env.NEMOGRIM_MUSIC_FAKE === '1'
 const RESYNC_AFTER_MS = 5 * 60_000
 
 mkdirSync(DATA_DIR, { recursive: true })
 app.setPath('userData', join(DATA_DIR, 'electron'))
 
-async function load(window: BrowserWindow, page: 'player' | 'manager'): Promise<void> {
-  if (process.env.ELECTRON_RENDERER_URL) await window.loadURL(`${process.env.ELECTRON_RENDERER_URL}/${page}.html`)
-  else await window.loadFile(join(import.meta.dirname, `../renderer/${page}.html`))
+async function load(window: BrowserWindow): Promise<void> {
+  if (process.env.ELECTRON_RENDERER_URL) await window.loadURL(`${process.env.ELECTRON_RENDERER_URL}/player.html`)
+  else await window.loadFile(join(import.meta.dirname, '../renderer/player.html'))
 }
 
 async function start(): Promise<void> {
   const db = openDatabase(join(DATA_DIR, 'music.sqlite3'))
   const store = new LibraryStore(db)
 
-  const windows = new Windows(store.setting<SavedWindows | null>('windows', null), (value) => store.saveSetting('windows', value),
+  const music = new MusicWindow(store.setting<WindowSettings | null>('windows', null), (value) => store.saveSetting('windows', value),
     (state) => send('windowsChanged', state))
 
-  function sendTo<K extends keyof Events>(window: BrowserWindow, event: K, payload: Events[K]): void {
-    if (!window.isDestroyed()) window.webContents.send(event, payload)
-  }
+  const { window } = music
   function send<K extends keyof Events>(event: K, payload: Events[K]): void {
-    sendTo(windows.player, event, payload)
-    sendTo(windows.library, event, payload)
+    if (!window.isDestroyed()) window.webContents.send(event, payload)
   }
 
   // 동기화 중에는 변경이 몰리므로 묶어서 알린다.
@@ -77,14 +77,14 @@ async function start(): Promise<void> {
     state: (state) => send('playerChanged', state),
     progress: (progress) => send('progress', progress),
     spectrum: (values) => {
-      if (!windows.player.isDestroyed() && windows.player.isVisible() && !windows.player.isMinimized()) sendTo(windows.player, 'spectrum', values)
+      if (!window.isDestroyed() && window.isVisible() && !window.isMinimized()) send('spectrum', values)
     },
     error: (message) => send('problem', message),
     save: (saved) => store.saveSetting('player', saved),
-  }, store.setting<SavedPlayer | null>('player', null))
+  }, (request) => api.upNext(request), store.setting<SavedPlayer | null>('player', null))
 
   registerIpc({
-    store, sync, editor, api, player, backend, windows, changed,
+    store, sync, editor, api, player, backend, music, changed,
     login: () => youtube?.login(),
     async logout() {
       player.stop()
@@ -92,18 +92,17 @@ async function start(): Promise<void> {
     },
   })
 
-  windows.player.on('focus', () => {
+  window.on('focus', () => {
     if (sync.account.syncedAt && Date.now() - sync.account.syncedAt > RESYNC_AFTER_MS) void sync.sync()
   })
   app.on('second-instance', () => {
-    if (windows.player.isDestroyed()) return
-    if (windows.player.isMinimized()) windows.player.restore()
-    windows.player.show()
-    windows.player.focus()
+    if (window.isDestroyed()) return
+    if (window.isMinimized()) window.restore()
+    window.show()
+    window.focus()
   })
-  windows.player.on('closed', () => {
+  window.on('closed', () => {
     player.shutdown()
-    if (!windows.library.isDestroyed()) windows.library.destroy()
     youtube?.destroy()
     app.quit()
   })
@@ -112,7 +111,7 @@ async function start(): Promise<void> {
     sync.update({ status: 'ready' })
     void sync.sync()
   } else void youtube!.start()
-  await Promise.all([load(windows.player, 'player'), load(windows.library, 'manager')])
+  await load(window)
 }
 
 if (!app.requestSingleInstanceLock()) {

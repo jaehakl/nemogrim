@@ -240,3 +240,28 @@ describe('편집 직후 유튜브가 옛 상태를 섞어 돌려줄 때', () => 
     expect(local('PL-night')).toBe(remote('PL-night'))
   })
 })
+
+it('추천으로만 들은 곡은 담기 전까지 자동 목록과 계정 반영에서 빠진다', async () => {
+  const id = [...api.lists.keys()].find((key) => store.playlist(key).editable)!
+  store.saveTracks([{ ...songs[0], id: 'rec', title: 'rec' }])
+  const play = db.prepare(`INSERT INTO plays (track_id, started_at, listened_ms, counted, source, suggested) VALUES (?, ?, 60000, 1, 'app', ?)`)
+  play.run('rec', 10, 1)
+  // 재생 기록에서 다시 틀어 본 것만으로는 담은 것이 아니다.
+  play.run('rec', 20, 0)
+  play.run('a', 5, 0)
+  play.run('a', 30, 1)
+  const smart = store.saveSmart({ title: '들은 곡', rule: { match: 'all', conditions: [{ field: 'plays', op: 'min', value: 1, days: 0 }], sort: { key: 'title', descending: false }, limit: null } })
+  const linked = await editor.create('들은 곡 (자동)', [])
+  store.linkSmart(smart, linked)
+  const find = () => store.library().tracks.find((track) => track.id === 'rec')
+  expect(find()).toMatchObject({ suggestedOnly: true, suggestedAt: 10, lastStartedAt: 20 })
+  await sync.pushSmart(smart)
+  expect(remote(linked)).toBe('a')
+
+  store.changeTags(['rec'], { add: ['좋음'] })
+  expect(find()!.suggestedOnly).toBe(false)
+  store.changeTags(['rec'], { remove: ['좋음'] })
+  expect(find()!.suggestedOnly).toBe(true)
+  await editor.add(id, ['rec'], false)
+  expect(find()!.suggestedOnly).toBe(false)
+})

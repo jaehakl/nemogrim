@@ -45,7 +45,9 @@ export async function refreshLibrary(): Promise<void> {
 
 /** 검색 결과처럼 아직 저장되지 않은 곡도 같은 모양으로 다룬다. */
 export const asLibraryTrack = (track: Track): LibraryTrack =>
-  library.get().trackById.get(track.id) ?? { ...track, memo: '', tags: [], playedAt: [], listenedMs: 0, starts: 0, skips: 0 }
+  library.get().trackById.get(track.id) ?? {
+    ...track, memo: '', tags: [], playedAt: [], listenedMs: 0, starts: 0, skips: 0, lastStartedAt: null, suggestedAt: null, suggestedOnly: false,
+  }
 
 export function connectLibrary(): void {
   api.on('libraryChanged', () => attempt(refreshLibrary))

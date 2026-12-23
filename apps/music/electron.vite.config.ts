@@ -14,15 +14,20 @@ const contentSecurityPolicy = {
     attrs: {
       'http-equiv': 'Content-Security-Policy',
       content: "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
-        "img-src https://*.googleusercontent.com https://*.ytimg.com https://*.ggpht.com; connect-src 'none'",
+        "img-src https://*.googleusercontent.com https://*.ytimg.com https://*.ggpht.com https://music.youtube.com https://www.gstatic.com; connect-src 'none'",
     },
   }],
 }
 
 export default defineConfig({
   main: {
-    resolve: { alias: { '@shared': shared } },
-    build: { rollupOptions: { input: resolve(import.meta.dirname, 'src/main/index.ts') } },
+    // fflate(youtubei.js가 사용)의 Node용 파일은 require를 직접 선언해 electron-vite가 넣는 require와 충돌한다.
+    resolve: { alias: { '@shared': shared, fflate: 'fflate/browser' } },
+    build: {
+      // 배포본에는 node_modules가 없으므로 번들에 넣는다.
+      externalizeDeps: { exclude: ['youtubei.js'] },
+      rollupOptions: { input: resolve(import.meta.dirname, 'src/main/index.ts') },
+    },
   },
   preload: {
     resolve: { alias: { '@shared': shared } },
@@ -44,7 +49,6 @@ export default defineConfig({
       rollupOptions: {
         input: {
           player: resolve(import.meta.dirname, 'src/renderer/player.html'),
-          manager: resolve(import.meta.dirname, 'src/renderer/manager.html'),
         },
       },
     },

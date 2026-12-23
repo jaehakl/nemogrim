@@ -3,6 +3,8 @@ import { createStore } from '../lib/store'
 
 export type View =
   | { type: 'all' | 'search' | 'queue' | 'stats' }
+  /** suggested면 추천으로 들은 곡만 보인다. */
+  | { type: 'history'; suggested: boolean }
   | { type: 'playlist'; id: string }
   | { type: 'smart'; id: number }
 
@@ -22,7 +24,9 @@ export const ui = createStore<{
   duplicates: string | 'all' | null
   /** 태그와 메모를 고칠 곡 */
   details: string[] | null
-}>({ view: { type: 'all' }, picker: null, smart: null, duplicates: null, details: null })
+  /** 유튜브 뮤직 홈의 추천을 고르는 창 */
+  home: boolean
+}>({ view: { type: 'all' }, picker: null, smart: null, duplicates: null, details: null, home: false })
 
 export const show = (view: View) => ui.set({ view })
 

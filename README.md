@@ -1,12 +1,15 @@
 # Nemogrim - AI 기반 멀티미디어 관리 플랫폼
 
-Nemogrim은 AI 기술을 활용한 이미지 생성 및 관리, 로컬 영상 감상과 편집, 유튜브 뮤직 재생목록 관리를 위한 통합 플랫폼입니다. pnpm workspace를 기반으로 한 monorepo 구조로 구성되어 있으며, 각 앱은 독립적으로 실행 가능하면서도 공통 기술 스택을 공유합니다.
+Nemogrim은 AI 기술을 활용한 이미지 생성 및 관리, 로컬 영상 감상과 편집, 유튜브 뮤직 재생목록 관리, 파일 탐색과 미리보기를 위한 통합 플랫폼입니다. pnpm workspace를 기반으로 한 monorepo 구조로 구성되어 있으며, 각 앱은 독립적으로 실행 가능하면서도 공통 기술 스택을 공유합니다.
 
 ## 🏗️ 프로젝트 구조
 
 ```
 nemogrim/
 ├── apps/
+│   ├── file/                   # 미리보기 중심 파일 탐색기 (Tauri)
+│   │   ├── src-tauri/          # 파일 목록, 실행, HWP 엔진, 미리보기 처리기 (Rust)
+│   │   └── src/                # React 19 화면
 │   ├── imagene/                 # AI 이미지 생성 및 관리 시스템
 │   │   ├── api/                # FastAPI 백엔드
 │   │   │   ├── app/
@@ -23,13 +26,15 @@ nemogrim/
 │   │       └── package.json    # Node.js 의존성
 │   ├── music/                  # 유튜브 뮤직 플레이어 + 재생목록 관리 데스크톱 앱 (Electron)
 │   │   ├── src/                # main, preload, renderer, shared
-│   │   └── data/               # 로그인 세션과 로컬 DB (Git 제외)
+│   │   └── data/               # 개발 모드의 로그인 세션과 로컬 DB (Git 제외)
 │   └── video/                  # 영상 플레이어 + 컷 편집 데스크톱 앱 (Electron)
 │       ├── src/main/           # DB, 파일 검색, FFmpeg, 내보내기
 │       ├── src/preload/        # 화면에 공개하는 IPC
 │       ├── src/renderer/       # React 19 화면
 │       ├── src/shared/         # 공용 타입과 타임라인 계산
-│       └── data/               # 로컬 DB와 썸네일 (Git 제외)
+│       └── data/               # 개발 모드의 로컬 DB와 썸네일 (Git 제외)
+├── releases/                   # 독립 실행 배포본 (Git 제외)
+├── scripts/                    # Electron 앱 배포본 만들기
 ├── package.json                # 루트 패키지 설정
 ├── pnpm-workspace.yaml         # pnpm workspace 설정
 └── README.md                   # 프로젝트 문서
@@ -80,6 +85,22 @@ Stable Diffusion 기반의 AI 이미지 생성 및 관리 시스템으로, 연�
 
 #### 기술 스택
 - Electron, React 19, TypeScript, SQLite(`node:sqlite`), youtubei.js
+
+### 4. File - 미리보기 중심 파일 탐색기
+
+폴더를 둘러보며 한글(HWP/HWPX), Office, PDF, 마크다운, 이미지 등을 바로 미리보고, 텍스트는 그 자리에서 고치고, 파일을 정리하는 데스크톱 앱입니다. 자세한 내용은 [apps/file/README.md](apps/file/README.md)를 참조하세요.
+
+#### 주요 기능
+- **미리보기**: 방향키로 넘기며 문서, 이미지, 영상, 코드를 확인
+- **한글 문서**: 한글을 켜지 않고 보기, 본문 검색, 글자 복사
+- **실행**: 더블클릭이나 Enter로 연결된 프로그램에서 열기
+- **텍스트 편집**: 메모, 코드, 마크다운을 미리보기에서 바로 고치고 저장
+- **탭과 즐겨찾기**: 여러 폴더를 탭으로 열고 자주 쓰는 폴더를 고정
+- **터미널**: 탭마다 PowerShell 하나. 목록과 현재 폴더가 서로를 따라감
+- **파일 작업**: 복사, 이동, 이름 바꾸기, 삭제, 실행 취소
+
+#### 기술 스택
+- Tauri 2, Rust, rhwp, React 19, TypeScript, pdf.js, CodeMirror, xterm.js
 
 ## 🛠️ 공통 기술 스택
 
@@ -133,7 +154,11 @@ pnpm install
 
 루트의 `pnpm install`에 포함됩니다. 유튜브 뮤직 Premium 계정이 필요하며, 앱을 켠 뒤 로그인합니다.
 
-### 5. 환경 변수 설정
+### 5. File 앱 설정
+
+루트의 `pnpm install`에 포함됩니다. 빌드하려면 [Rust](https://rustup.rs)와 Visual Studio Build Tools의 C++ 도구가 필요합니다.
+
+### 6. 환경 변수 설정
 
 #### Imagene 앱
 1. `apps/imagene/api/env.example` 파일을 참고하여 `apps/imagene/api/.env` 파일 생성
@@ -148,7 +173,7 @@ cp apps/imagene/api/env.example apps/imagene/api/.env
 - 실제 비밀번호와 데이터베이스 정보는 절대 Git에 커밋하지 마세요
 - `.env` 파일은 `.gitignore`에 포함되어 있어 자동으로 제외됩니다
 
-### 6. 데이터베이스 설정
+### 7. 데이터베이스 설정
 
 #### Imagene (PostgreSQL + pgvector)
 ```sql
@@ -156,12 +181,12 @@ CREATE EXTENSION IF NOT EXISTS vector;
 ```
 
 #### Video (SQLite)
-`apps/video/data/video.sqlite3`에 자동으로 생성되며 별도 설정 불필요
+`%LOCALAPPDATA%\Nemogrim Video\video.sqlite3`에 자동으로 생성되며 별도 설정 불필요 (개발 모드는 `apps/video/data`)
 
 #### Music (SQLite)
-`apps/music/data/music.sqlite3`에 자동으로 생성되며 별도 설정 불필요
+`%LOCALAPPDATA%\Nemogrim Music\music.sqlite3`에 자동으로 생성되며 별도 설정 불필요 (개발 모드는 `apps/music/data`)
 
-### 7. 애플리케이션 실행
+### 8. 애플리케이션 실행
 
 #### Windows에서 실행 (배치 파일 사용)
 ```bash
@@ -173,9 +198,22 @@ install_video.bat
 
 # Music 앱 설치 및 업데이트 (처음 한 번, 코드를 고친 뒤)
 install_music.bat
+
+# File 앱 설치 및 업데이트 (처음 한 번, 코드를 고친 뒤)
+install_file.bat
 ```
 
-Video와 Music 앱은 한 번 빌드하면 루트에 `Nemogrim Video`, `Nemogrim Music` 바로가기가 생기고, 이후에는 이 바로가기로 터미널 없이 실행합니다.
+Video, Music, File 앱은 한 번 빌드하면 루트에 `Nemogrim Video`, `Nemogrim Music`, `Nemogrim File` 바로가기가 생기고, 이후에는 이 바로가기로 터미널 없이 실행합니다.
+
+빌드할 때마다 독립 실행되는 배포본이 `releases`에 만들어지고, 바로가기는 이 배포본을 엽니다. `releases`는 저장소에 올리지 않습니다.
+
+| 앱 | 실행 파일 | 다른 PC로 옮길 것 |
+|---|---|---|
+| Video | `releases/video/nemogrim-video.exe` | `video` 폴더 전체 (FFmpeg 포함) |
+| Music | `releases/music/nemogrim-music.exe` | `music` 폴더 전체 |
+| File | `releases/file/nemogrim-file.exe` | 실행 파일 하나 |
+
+앱이 켜져 있으면 배포본을 바꿀 수 없으므로 닫고 빌드하세요. Video와 Music 폴더는 빌드할 때 통째로 바뀌니 다른 파일을 넣어 두지 마세요.
 
 #### 수동 실행
 
@@ -205,14 +243,20 @@ pnpm build:music
 pnpm dev:music
 ```
 
-### 8. 접속 정보
+**File 앱:**
+```bash
+pnpm build:file
+pnpm dev:file
+```
+
+### 9. 접속 정보
 
 #### Imagene 앱
 - **프론트엔드**: http://localhost:5173
 - **백엔드 API**: http://localhost:8000
 - **API 문서**: http://localhost:8000/docs
 
-#### Video, Music 앱
+#### Video, Music, File 앱
 - 데스크톱 창으로 실행되며 접속 주소가 없습니다.
 
 ## 📊 주요 API 엔드포인트
@@ -262,7 +306,7 @@ pnpm dev:music
 1. **포트 충돌**
    - 각 앱이 다른 포트를 사용하도록 설정 확인
    - Imagene: 8000 (백엔드), 5173 (프론트엔드)
-   - Video: 5174, Music: 5175 (개발 모드에서만 사용)
+   - Video: 5174, Music: 5175, File: 5177 (개발 모드에서만 사용)
 
 2. **데이터베이스 연결 오류**
    - 환경 변수 설정 확인

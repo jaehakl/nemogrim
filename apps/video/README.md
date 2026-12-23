@@ -7,24 +7,29 @@
 
 ## 실행
 
-필요한 것: Windows, Node.js 22 이상, pnpm, PATH에서 실행되는 `ffmpeg`와 `ffprobe`
+빌드에 필요한 것: Windows, Node.js 22 이상, pnpm, PATH에서 실행되는 `ffmpeg`와 `ffprobe`(파일 하나로 실행되는 static 빌드)
 
-1. **처음 한 번, 그리고 코드를 고친 뒤**: 저장소 루트의 `install_video.bat`을 실행합니다. 빌드하고 앱을 연 다음 터미널은 스스로 닫힙니다. 처음에는 Electron을 내려받느라 시간이 더 걸립니다.
+1. **처음 한 번, 그리고 코드를 고친 뒤**: 앱을 닫고 저장소 루트의 `install_video.bat`을 실행합니다. 빌드하고 앱을 연 다음 터미널은 스스로 닫힙니다. 처음에는 Electron을 내려받느라 시간이 더 걸립니다.
 2. **평소**: 저장소 루트에 생긴 `Nemogrim Video` 바로가기를 엽니다. 터미널 없이 바로 실행됩니다.
 
-바로가기는 빌드할 때마다 다시 만들며 Git에서 제외됩니다. 저장소 폴더를 옮겼다면 `install_video.bat`을 다시 실행하세요.
+바로가기와 배포본(`releases/video`)은 빌드할 때마다 다시 만들며 Git에서 제외됩니다. 저장소 폴더를 옮겼다면 `install_video.bat`을 다시 실행하세요.
 
 ```powershell
 pnpm start       # 빌드 후 터미널에서 실행 (로그 확인용)
 pnpm dev         # 개발 모드
+pnpm bundle      # releases/video에 배포본 만들기
 ```
 
 | 환경 변수 | 설명 |
 |---|---|
-| `NEMOGRIM_FFMPEG_DIR` | PATH 대신 사용할 ffmpeg 폴더 |
-| `NEMOGRIM_VIDEO_DATA_DIR` | 데이터 폴더. 기본값은 `apps/video/data` |
+| `NEMOGRIM_FFMPEG_DIR` | 배포본에 든 것이나 PATH 대신 사용할 ffmpeg 폴더. 빌드할 때는 배포본에 넣을 ffmpeg 폴더 |
+| `NEMOGRIM_VIDEO_DATA_DIR` | 데이터 폴더. 기본값은 배포본이 `%LOCALAPPDATA%\Nemogrim Video`, `pnpm start`와 `pnpm dev`가 `apps/video/data` |
 
 바로가기로 열 때도 적용하려면 Windows의 사용자 환경 변수로 등록하세요.
+
+### 다른 PC에서 쓰기
+
+루트의 `releases/video` 폴더를 통째로 복사해 `nemogrim-video.exe`를 켜면 됩니다. FFmpeg가 들어 있어 따로 설치할 것이 없습니다. 서명이 없는 파일이라 처음 켤 때 Windows가 경고할 수 있습니다. 함께 든 FFmpeg의 라이선스는 `resources/ffmpeg`에 있습니다.
 
 ## 사용법
 
@@ -79,7 +84,7 @@ src/
 
 ## 데이터
 
-`data/`에 모두 저장되며 Git에서 제외됩니다.
+배포본은 `%LOCALAPPDATA%\Nemogrim Video`에, 개발 모드는 `apps/video/data`(Git에서 제외)에 저장합니다. 배포본을 처음 빌드할 때 새 폴더가 아직 없으면 `apps/video/data`를 한 번 복사하고, 원본은 그대로 둡니다.
 
 - `video.sqlite3`: 목록, 태그, 즐겨찾기, 편집본. 백업할 때는 앱을 닫고 이 파일을 복사합니다.
 - `thumbs/`: 썸네일 캐시. 앱을 닫고 지우면 필요할 때 다시 만듭니다.

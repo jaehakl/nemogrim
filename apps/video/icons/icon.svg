@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <rect x="16" y="16" width="224" height="224" rx="44" fill="#191d26"/>
+  <!-- 화면 -->
+  <rect x="46" y="54" width="164" height="148" rx="16" fill="#3d8fe8"/>
+  <rect x="60" y="68" width="136" height="86" rx="7" fill="#0b1420"/>
+  <path d="M111 86.500v49a5 5 0 0 0 7.600 4.250l40-24.500a5 5 0 0 0 0-8.500l-40-24.500a5 5 0 0 0-7.600 4.250z" fill="#8cc4ff"/>
+  <!-- 잘라 붙인 타임라인 -->
+  <rect x="60" y="168" width="50" height="20" rx="5" fill="#0b1420"/>
+  <rect x="118" y="168" width="28" height="20" rx="5" fill="#0b1420"/>
+  <rect x="154" y="168" width="42" height="20" rx="5" fill="#0b1420"/>
+</svg>

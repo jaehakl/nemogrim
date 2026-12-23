@@ -10,8 +10,8 @@ import { usePreference } from '../../lib/preferences'
 import { useStore } from '../../lib/store'
 import { attempt, feedback, toast, working } from '../../state/feedback'
 import { account, library } from '../../state/library'
-import { player } from '../../state/player'
-import { deletePlaylist, edit, importTakeout, newPlaylist, removeTracks, renamePlaylist, undo } from '../actions'
+import { player, windows } from '../../state/player'
+import { deletePlaylist, edit, importTakeout, newPlaylist, removeTracks, renamePlaylist, startRadio, undo } from '../actions'
 import { ConditionEditor } from '../rules/ConditionEditor'
 import { search, ui, type View } from '../state'
 import { arrangeRows, buildRows, defaultSort, DESCENDING_FIRST, NO_FILTER, SORT_KEYS, SORT_LABEL, sortPreference, type Row } from './rows'
@@ -19,7 +19,7 @@ import { TrackTable } from './TrackTable'
 
 const NONE: ReadonlySet<string> = new Set()
 const EMPTY: Record<View['type'], string> = {
-  all: '아직 곡이 없습니다', search: '', queue: '대기열이 비어 있습니다', playlist: '빈 재생목록입니다', smart: '조건에 맞는 곡이 없습니다', stats: '',
+  all: '아직 곡이 없습니다', search: '', queue: '대기열이 비어 있습니다', playlist: '빈 재생목록입니다', smart: '조건에 맞는 곡이 없습니다', stats: '', history: '아직 들은 곡이 없습니다',
 }
 
 export function TracksView({ view, title, toolbar }: { view: View; title: string; toolbar?: ReactNode }) {
@@ -91,6 +91,8 @@ export function TracksView({ view, title, toolbar }: { view: View; title: string
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      const { managerVisible, shaded } = windows.get()
+      if (!managerVisible || shaded) return
       if (event.defaultPrevented || document.querySelector('dialog[open], .menu')) return
       if (event.ctrlKey && event.code === 'KeyF') {
         event.preventDefault()
@@ -112,6 +114,7 @@ export function TracksView({ view, title, toolbar }: { view: View; title: string
   const addItems: MenuEntry[] = [
     { label: '다음에 재생', disabled: none, run: () => enqueue('next') },
     { label: '대기열 끝에 추가', disabled: none, run: () => enqueue('last') },
+    { label: '이 곡으로 추천 재생', disabled: picked.length !== 1 || !picked[0].track.available || !online, run: () => startRadio(picked[0].track.id) },
     'separator',
     { label: '재생목록에 추가…', disabled: none || !online, run: () => pick(false) },
     { label: '새 재생목록으로…', disabled: none || !online, run: () => attempt(() => newPlaylist(ids(picked))) },
@@ -186,7 +189,7 @@ export function TracksView({ view, title, toolbar }: { view: View; title: string
       )}
       <TrackTable
         rows={rows} sort={sort} hasPosition={hasPosition} selected={selected} activeKey={activeKey}
-        empty={filtering ? '조건에 맞는 곡이 없습니다' : view.type === 'search' ? (found.loading ? '검색 중…' : found.searched ? '검색 결과가 없습니다' : '유튜브 뮤직에서 노래를 찾아보세요') : EMPTY[view.type]}
+        empty={filtering ? '조건에 맞는 곡이 없습니다' : view.type === 'search' ? (found.loading ? '검색 중…' : found.searched ? '검색 결과가 없습니다' : '유튜브 뮤직에서 노래를 찾아보세요') : view.type === 'history' && view.suggested ? '아직 추천으로 들은 곡이 없습니다' : EMPTY[view.type]}
         onReorder={reorderable ? reorder : null}
         dragData={(list) => {
           const dragged = rows.filter((row) => list.includes(row.key))

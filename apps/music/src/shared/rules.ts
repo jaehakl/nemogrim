@@ -80,7 +80,7 @@ export function sortTracks<T extends { track: LibraryTrack }>(rows: T[], sort: S
 export function evaluateRule(tracks: LibraryTrack[], rule: Rule, context: RuleContext): LibraryTrack[] {
   // 조건이 하나도 완성되지 않은 규칙이 보관함 전체를 뜻하지 않게 한다.
   if (!rule.conditions.some(isComplete)) return []
-  const rows = tracks.filter((track) => track.available && matchesAll(track, rule.match, rule.conditions, context)).map((track) => ({ track }))
+  const rows = tracks.filter((track) => track.available && !track.suggestedOnly && matchesAll(track, rule.match, rule.conditions, context)).map((track) => ({ track }))
   const sorted = sortTracks(rows, rule.sort).map(({ track }) => track)
   return rule.limit ? sorted.slice(0, rule.limit) : sorted
 }

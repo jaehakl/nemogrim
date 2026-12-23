@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+  <!-- 24px 이하에서 쓰는 단순한 모양 -->
+  <rect width="16" height="16" rx="3" fill="#191d26"/>
+  <path d="M5 4h1.500v8H5zM11.500 4H13v7h-1.500z" fill="#2fb87d"/>
+  <ellipse cx="4.500" cy="12" rx="2" ry="1.600" fill="#2fb87d"/>
+  <ellipse cx="11" cy="11" rx="2" ry="1.600" fill="#2fb87d"/>
+  <path d="M5 3.500L13 2v3L5 6.500z" fill="#8ff0c2"/>
+</svg>

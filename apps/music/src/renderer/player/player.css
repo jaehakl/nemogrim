@@ -1,3 +1,6 @@
+.music__player { flex: 1; min-height: 0; }
+.music--expanded .music__player { flex: 0 0 168px; }
+.player { display: flex; flex-direction: column; height: 100%; }
 .player__top { display: grid; grid-template-columns: 136px 1fr; gap: 8px; padding: 2px 10px 0; }
 .display { display: flex; flex-direction: column; gap: 5px; height: 84px; padding: 6px 8px; }
 .display__time { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
@@ -15,8 +18,8 @@
 .player__volume { display: flex; align-items: center; gap: 8px; font-size: 10px; font-weight: 700; color: var(--color-label-muted); }
 .player__level { width: 20px; text-align: right; font-variant-numeric: tabular-nums; }
 .slider--seek { flex: none; width: auto; margin: 7px 10px 6px; }
-.player__bottom { display: flex; align-items: center; gap: 6px; padding: 0 10px; }
-.player__bottom .key { min-height: 24px; padding: 2px 9px; font-size: 10.5px; }
+.player__bottom { display: flex; align-items: center; gap: 5px; padding: 0 10px; }
+.player__bottom .key { min-height: 24px; gap: 5px; padding: 2px 7px; font-size: 10.5px; }
 .transport { display: flex; margin-right: auto; }
 .transport .key { width: 34px; padding: 0; }
 
@@ -29,7 +32,7 @@
 .marquee > div { display: inline-flex; }
 .marquee--moving > div { animation: scroll var(--duration) linear infinite; }
 .marquee--moving span { padding-right: 40px; }
-.toasts { bottom: 6px; right: 6px; }
+.music:not(.music--expanded) .toasts { bottom: 6px; right: 6px; }
 @keyframes scroll { to { transform: translateX(-50%); } }
 @keyframes blink { 50% { opacity: 0.2; } }
 @media (prefers-reduced-motion: reduce) { .marquee--moving > div { animation: none; } }

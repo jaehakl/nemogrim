@@ -1,6 +1,7 @@
 import { api } from '../lib/api'
 import { attempt, confirmAction, promptText, toast, toastError, working } from '../state/feedback'
 import { library, refreshLibrary } from '../state/library'
+import { windows } from '../state/player'
 import { show, ui } from './state'
 
 export function undo(): void {
@@ -75,6 +76,21 @@ export async function deletePlaylist(id: string): Promise<void> {
 export async function newFolder(): Promise<void> {
   const title = await promptText({ title: '새 폴더', label: '폴더 이름 (이 PC에만 저장됩니다)', confirmLabel: '만들기' })
   if (title) attempt(() => api.createFolder(title))
+}
+
+/** 추천 고르기는 보관함 위에 뜨므로 접혀 있으면 먼저 펼친다. */
+export function openHome(): void {
+  attempt(async () => {
+    if (!windows.get().managerVisible) await api.toggleManager()
+    ui.set({ home: true })
+  })
+}
+
+export function startRadio(trackId: string): void {
+  attempt(async () => {
+    await working(() => api.startRadio(trackId))
+    show({ type: 'queue' })
+  })
 }
 
 export function newSmart(): void {

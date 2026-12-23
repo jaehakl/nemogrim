@@ -9,12 +9,16 @@
     "dev:music": "corepack pnpm --filter nemogrim-music dev",
     "build:music": "corepack pnpm --filter nemogrim-music build",
     "test:music": "corepack pnpm --filter nemogrim-music test",
+    "dev:file": "corepack pnpm --filter nemogrim-file dev",
+    "build:file": "corepack pnpm --filter nemogrim-file bundle",
+    "test:file": "corepack pnpm --filter nemogrim-file test",
     "dev:novelu": "corepack pnpm --filter nemogrim-novelu-ui dev",
     "build:novelu": "corepack pnpm --filter nemogrim-novelu-ui build",
     "test:novelu": "corepack pnpm --filter nemogrim-novelu-ui test"
   },
   "devDependencies": {
     "prettier": "^3.0.0",
+    "resedit": "^3.1.1",
     "typescript": "^5.0.0"
   },
   "dependencies": {

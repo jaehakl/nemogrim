@@ -1,5 +1,5 @@
 import { useCallback, useState, type DragEvent, type ReactNode } from 'react'
-import { FiChevronDown, FiChevronRight, FiDisc, FiFolder, FiList, FiPlus, FiSearch, FiBarChart2, FiHeart, FiLock, FiMusic, FiZap } from 'react-icons/fi'
+import { FiChevronDown, FiChevronRight, FiClock, FiDisc, FiFolder, FiList, FiPlus, FiSearch, FiBarChart2, FiHeart, FiLock, FiMusic, FiZap } from 'react-icons/fi'
 import type { Playlist, SmartPlaylist } from '@shared/types'
 import { Menu, MenuButton, type MenuEntry } from '../../components/Menu'
 import { api } from '../../lib/api'
@@ -141,11 +141,12 @@ export function Sidebar() {
 
   return (
     <nav className="screen side" aria-label="보관함">
-      <Item view={{ type: 'all' }} icon={<FiMusic />} label="모든 곡" count={data.tracks.length} />
+      <Item view={{ type: 'all' }} icon={<FiMusic />} label="모든 곡" count={data.tracks.filter((track) => !track.suggestedOnly).length} />
       <Item view={{ type: 'search' }} icon={<FiSearch />} label="검색" />
       <Item view={{ type: 'queue' }} icon={<FiDisc />} label="재생 대기열" count={queued} onDropTracks={(dragged) => {
         if (!dragged.queueKeys) attempt(() => api.enqueue(dragged.trackIds, 'last'))
       }} />
+      <Item view={{ type: 'history', suggested: false }} icon={<FiClock />} label="재생 기록" />
       <Item view={{ type: 'stats' }} icon={<FiBarChart2 />} label="통계" />
       <div className="side__head" {...folderDrop(null)}>
         <h3>재생목록</h3>
