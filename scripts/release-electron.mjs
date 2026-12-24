@@ -11,6 +11,7 @@ import { Data, NtExecutable, NtExecutableResource, Resource } from 'resedit'
 const APPS = {
   music: { title: 'Nemogrim Music' },
   video: { title: 'Nemogrim Video', ffmpeg: true },
+  score: { title: 'Nemogrim Score', ffmpeg: true },
 }
 const IN_USE = ['EBUSY', 'EPERM', 'EACCES']
 

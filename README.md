@@ -27,6 +27,9 @@ nemogrim/
 │   ├── music/                  # 유튜브 뮤직 플레이어 + 재생목록 관리 데스크톱 앱 (Electron)
 │   │   ├── src/                # main, preload, renderer, shared
 │   │   └── data/               # 개발 모드의 로그인 세션과 로컬 DB (Git 제외)
+│   ├── score/                  # 작곡 + 샘플 악기 + 악보 추출 데스크톱 앱 (Electron)
+│   │   ├── src/                # main, preload, renderer, shared
+│   │   └── data/               # 개발 모드의 곡, 샘플, 채보 엔진 (Git 제외)
 │   └── video/                  # 영상 플레이어 + 컷 편집 데스크톱 앱 (Electron)
 │       ├── src/main/           # DB, 파일 검색, FFmpeg, 내보내기
 │       ├── src/preload/        # 화면에 공개하는 IPC
@@ -102,6 +105,19 @@ Stable Diffusion 기반의 AI 이미지 생성 및 관리 시스템으로, 연�
 #### 기술 스택
 - Tauri 2, Rust, rhwp, React 19, TypeScript, pdf.js, CodeMirror, xterm.js
 
+### 5. Score - 작곡 + 샘플 악기 + 악보 추출
+
+피아노 롤로 작곡하고, 등록한 샘플의 음정을 바꿔 여러 악기로 연주하며, 음원에서 악보를 추출해 MIDI로 저장하는 데스크톱 앱입니다. 자세한 내용은 [apps/score/README.md](apps/score/README.md)를 참조하세요.
+
+#### 주요 기능
+- **작곡**: 피아노 롤, 트랙, 템포·박자·조 변화, 박자 맞추기, 오선보 보기
+- **샘플 악기**: 소리 파일 하나로 악기 만들기, 무료 관현악 샘플 받기
+- **악보 추출**: 합주 음원에서 악기별 음표 추출 (비상업용 모델)
+- **파일 교환**: MIDI, MusicXML 읽기·쓰기와 WAV, MP3, PDF 악보 저장
+
+#### 기술 스택
+- Electron, React 19, TypeScript, SQLite(`node:sqlite`), Web Audio, Verovio, MuScriptor, FFmpeg
+
 ## 🛠️ 공통 기술 스택
 
 ### Backend
@@ -158,7 +174,11 @@ pnpm install
 
 루트의 `pnpm install`에 포함됩니다. 빌드하려면 [Rust](https://rustup.rs)와 Visual Studio Build Tools의 C++ 도구가 필요합니다.
 
-### 6. 환경 변수 설정
+### 6. Score 앱 설정
+
+루트의 `pnpm install`에 포함됩니다. PATH에서 실행 가능한 `ffmpeg`와 `ffprobe`가 필요합니다. 관현악 샘플과 채보 엔진은 앱 안에서 받습니다.
+
+### 7. 환경 변수 설정
 
 #### Imagene 앱
 1. `apps/imagene/api/env.example` 파일을 참고하여 `apps/imagene/api/.env` 파일 생성
@@ -173,7 +193,7 @@ cp apps/imagene/api/env.example apps/imagene/api/.env
 - 실제 비밀번호와 데이터베이스 정보는 절대 Git에 커밋하지 마세요
 - `.env` 파일은 `.gitignore`에 포함되어 있어 자동으로 제외됩니다
 
-### 7. 데이터베이스 설정
+### 8. 데이터베이스 설정
 
 #### Imagene (PostgreSQL + pgvector)
 ```sql
@@ -186,7 +206,10 @@ CREATE EXTENSION IF NOT EXISTS vector;
 #### Music (SQLite)
 `%LOCALAPPDATA%\Nemogrim Music\music.sqlite3`에 자동으로 생성되며 별도 설정 불필요 (개발 모드는 `apps/music/data`)
 
-### 8. 애플리케이션 실행
+#### Score (SQLite)
+`%LOCALAPPDATA%\Nemogrim Score\score.sqlite3`에 자동으로 생성되며 별도 설정 불필요 (개발 모드는 `apps/score/data`)
+
+### 9. 애플리케이션 실행
 
 #### Windows에서 실행 (배치 파일 사용)
 ```bash
@@ -201,9 +224,12 @@ install_music.bat
 
 # File 앱 설치 및 업데이트 (처음 한 번, 코드를 고친 뒤)
 install_file.bat
+
+# Score 앱 설치 및 업데이트 (처음 한 번, 코드를 고친 뒤)
+install_score.bat
 ```
 
-Video, Music, File 앱은 한 번 빌드하면 루트에 `Nemogrim Video`, `Nemogrim Music`, `Nemogrim File` 바로가기가 생기고, 이후에는 이 바로가기로 터미널 없이 실행합니다.
+Video, Music, File, Score 앱은 한 번 빌드하면 루트에 `Nemogrim Video`처럼 앱 이름으로 된 바로가기가 생기고, 이후에는 이 바로가기로 터미널 없이 실행합니다.
 
 빌드할 때마다 독립 실행되는 배포본이 `releases`에 만들어지고, 바로가기는 이 배포본을 엽니다. `releases`는 저장소에 올리지 않습니다.
 
@@ -211,9 +237,10 @@ Video, Music, File 앱은 한 번 빌드하면 루트에 `Nemogrim Video`, `Nemo
 |---|---|---|
 | Video | `releases/video/nemogrim-video.exe` | `video` 폴더 전체 (FFmpeg 포함) |
 | Music | `releases/music/nemogrim-music.exe` | `music` 폴더 전체 |
+| Score | `releases/score/nemogrim-score.exe` | `score` 폴더 전체 (FFmpeg 포함) |
 | File | `releases/file/nemogrim-file.exe` | 실행 파일 하나 |
 
-앱이 켜져 있으면 배포본을 바꿀 수 없으므로 닫고 빌드하세요. Video와 Music 폴더는 빌드할 때 통째로 바뀌니 다른 파일을 넣어 두지 마세요.
+앱이 켜져 있으면 배포본을 바꿀 수 없으므로 닫고 빌드하세요. Video, Music, Score 폴더는 빌드할 때 통째로 바뀌니 다른 파일을 넣어 두지 마세요.
 
 #### 수동 실행
 
@@ -249,14 +276,20 @@ pnpm build:file
 pnpm dev:file
 ```
 
-### 9. 접속 정보
+**Score 앱:**
+```bash
+pnpm build:score
+pnpm dev:score
+```
+
+### 10. 접속 정보
 
 #### Imagene 앱
 - **프론트엔드**: http://localhost:5173
 - **백엔드 API**: http://localhost:8000
 - **API 문서**: http://localhost:8000/docs
 
-#### Video, Music, File 앱
+#### Video, Music, File, Score 앱
 - 데스크톱 창으로 실행되며 접속 주소가 없습니다.
 
 ## 📊 주요 API 엔드포인트
@@ -306,7 +339,7 @@ pnpm dev:file
 1. **포트 충돌**
    - 각 앱이 다른 포트를 사용하도록 설정 확인
    - Imagene: 8000 (백엔드), 5173 (프론트엔드)
-   - Video: 5174, Music: 5175, File: 5177 (개발 모드에서만 사용)
+   - Video: 5174, Music: 5175, File: 5177, Score: 5178 (개발 모드에서만 사용)
 
 2. **데이터베이스 연결 오류**
    - 환경 변수 설정 확인

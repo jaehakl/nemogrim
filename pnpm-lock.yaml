@@ -284,6 +284,76 @@ importers:
         specifier: ^2.1.9
         version: 2.1.9(@types/node@24.19.5)(jsdom@26.1.0)(less@4.4.0)(lightningcss@1.33.0)
 
+  apps/score:
+    dependencies:
+      fflate:
+        specifier: ^0.8.4
+        version: 0.8.4
+      midi-file:
+        specifier: ^1.2.4
+        version: 1.2.4
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
+      react-icons:
+        specifier: ^5.7.0
+        version: 5.7.0(react@19.3.1)
+      verovio:
+        specifier: ^6.5.0
+        version: 6.5.0
+    devDependencies:
+      '@eslint/js':
+        specifier: ^9.32.0
+        version: 9.32.0
+      '@playwright/test':
+        specifier: ^1.66.1
+        version: 1.66.1
+      '@types/node':
+        specifier: ^24.19.5
+        version: 24.19.5
+      '@types/react':
+        specifier: ^19.3.4
+        version: 19.3.4
+      '@types/react-dom':
+        specifier: ^19.3.0
+        version: 19.3.0(@types/react@19.3.4)
+      '@vitejs/plugin-react':
+        specifier: ^6.3.1
+        version: 6.3.1(vite@8.4.5(@types/node@24.19.5)(less@4.4.0))
+      electron:
+        specifier: ^45.8.2
+        version: 45.8.2
+      electron-vite:
+        specifier: ^6.0.0
+        version: 6.0.0(vite@8.4.5(@types/node@24.19.5)(less@4.4.0))
+      eslint:
+        specifier: ^9.32.0
+        version: 9.32.0
+      eslint-plugin-react-hooks:
+        specifier: ^7.1.1
+        version: 7.1.1(eslint@9.32.0)
+      globals:
+        specifier: ^17.15.0
+        version: 17.15.0
+      jsdom:
+        specifier: ^26.1.0
+        version: 26.1.0
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      typescript-eslint:
+        specifier: ^8.76.0
+        version: 8.76.0(eslint@9.32.0)(typescript@5.9.3)
+      vite:
+        specifier: ^8.4.5
+        version: 8.4.5(@types/node@24.19.5)(less@4.4.0)
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@24.19.5)(jsdom@26.1.0)(vite@8.4.5(@types/node@24.19.5)(less@4.4.0))
+
   apps/video:
     dependencies:
       '@tanstack/react-virtual':
@@ -2539,6 +2609,9 @@ packages:
     resolution: {integrity: sha512-J+ShbMI14TpgcAV1O+e4h9SYkOS7+4WKhufD4tjVe92aQKsxxLa+KTtypYVZSr0RKgpeL+npRRDBNZ8h8ZSjmw==}
     engines: {node: '>=20.0.0'}
 
+  midi-file@1.2.4:
+    resolution: {integrity: sha512-B5SnBC6i2bwJIXTY9MElIydJwAmnKx+r5eJ1jknTLetzLflEl0GWveuBB6ACrQpecSRkOB6fhTx1PwXk2BVxnA==}
+
   mime-db@1.52.0:
     resolution: {integrity: sha512-sPU4uV7dYlvtWJxwwxHD0PuihVNiE7TyAbQ5SWxDCB9mUYvOgroQOwYQQOKPJ8CIbE+1ETVlOoK1UC2nU3gYvg==}
     engines: {node: '>= 0.6'}
@@ -3057,6 +3130,10 @@ packages:
     resolution: {integrity: sha512-Rb46I4cGGVBmjamjphe8L/UnvJD+uPPtTkNvX5mZgqdbavhI4EbgIWJiIHXJ8bc/i9EQGPRh4DwEURJ552Do0A==}
     peerDependencies:
       react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
+
+  verovio@6.5.0:
+    resolution: {integrity: sha512-/VvGX1tcPP4Z5DRauD8dwHipvDb7ejJ5L+IP5Ph23yDldY66PyclJ95nVtGFTNI9tLnHiP7IdRrAG6/uQyNR6w==}
+    engines: {node: '>= 14.18.0'}
 
   victory-vendor@37.3.6:
     resolution: {integrity: sha512-SbPDPdDBYp+5MJHhBCAyI7wKM3d5ivekigc2Dk2s7pgbZ9wIgIBYGVw4zGHBml/qTFbexrofXW6Gu4noGxrOwQ==}
@@ -5550,6 +5627,8 @@ snapshots:
 
   meriyah@7.4.7: {}
 
+  midi-file@1.2.4: {}
+
   mime-db@1.52.0: {}
 
   mime-types@2.1.35:
@@ -6063,6 +6142,8 @@ snapshots:
   use-sync-external-store@1.5.0(react@19.1.0):
     dependencies:
       react: 19.1.0
+
+  verovio@6.5.0: {}
 
   victory-vendor@37.3.6:
     dependencies:
