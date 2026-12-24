@@ -16,7 +16,7 @@ installShortcuts()
 document.body.innerHTML = `
   <div class="files__scroll" tabindex="0"></div>
   <div class="terminal__host"><textarea></textarea></div>
-  <div class="preview"><div class="cm-content" contenteditable="true" tabindex="0"></div></div>
+  <div class="preview"><div class="viewer__scroll" tabindex="0"></div><div class="cm-content" contenteditable="true" tabindex="0"></div></div>
   <input type="text">`
 const at = (selector: string) => document.querySelector<HTMLElement>(selector)!
 
@@ -35,6 +35,17 @@ describe('초점에 따른 단축키', () => {
       selection: new Set([path]), cursor: path,
     })
     invoke.mockClear()
+  })
+
+  it('문서를 보고 있을 때의 Ctrl+Z는 문서에 한 일을 되돌린다', () => {
+    const [undo, redo] = [vi.fn(), vi.fn()]
+    preview.set({ commands: { undo, redo } })
+    expect(press('.viewer__scroll', 'z', { ctrlKey: true })).toBe(true)
+    press('.viewer__scroll', 'y', { ctrlKey: true })
+    press('.viewer__scroll', 'z', { ctrlKey: true, shiftKey: true })
+    expect([undo.mock.calls.length, redo.mock.calls.length, called()]).toEqual([1, 2, []])
+    expect(press('.cm-content', 'z', { ctrlKey: true })).toBe(false)
+    preview.set({ commands: {} })
   })
 
   it('목록에서는 파일을, 편집기에서는 글자를 다룬다', () => {

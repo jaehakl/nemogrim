@@ -55,10 +55,10 @@ function lockReason(file: TextFile): string | null {
   return file.readOnly ? '읽기 전용 파일' : null
 }
 
-const toText = (text: string) => Text.of(text.split(/\r\n?|\n/))
+export const toText = (text: string) => Text.of(text.split(/\r\n?|\n/))
 
 /** 달라진 부분만 바꿔 커서와 스크롤이 튀지 않게 한다. */
-function difference(from: Text, to: Text): TransactionSpec {
+export function difference(from: Text, to: Text): TransactionSpec {
   const [before, after] = [from.toString(), to.toString()]
   let start = 0
   while (start < before.length && start < after.length && before[start] === after[start]) start += 1
@@ -129,8 +129,8 @@ async function formatFor(doc: Doc): Promise<TextFormat | null> {
 
 const saving = new Set<string>()
 
-/** 저장했으면 true. 취소했거나 실패하면 false */
-export async function saveDoc(path: string): Promise<boolean> {
+/** 저장했으면 true. 취소했거나 실패하면 false. quiet면 잘 저장된 것은 알리지 않는다. */
+export async function saveDoc(path: string, quiet = false): Promise<boolean> {
   const doc = findDoc(path)
   if (!doc || doc.locked) return false
   if (!doc.dirty && !doc.outdated) return true
@@ -148,7 +148,7 @@ export async function saveDoc(path: string): Promise<boolean> {
         const now = findDoc(path)
         // 저장하는 사이에 더 친 글자는 저장되지 않은 것으로 남는다.
         if (now) patch(path, { saved: content, format, version: result.version, dirty: !now.state.doc.eq(content), outdated: false })
-        toast('저장했습니다')
+        if (!quiet) toast('저장했습니다')
         return true
       }
       if (result.status === 'conflict') {
@@ -177,6 +177,28 @@ export async function saveDoc(path: string): Promise<boolean> {
     return false
   } finally {
     saving.delete(keyOf(path))
+  }
+}
+
+/** 저절로 저장하고 있는 문서와 저장할 내용 */
+const autoSaving = new Map<string, Text>()
+
+/** 고친 내용을 기억하고 바로 저장한다. 그 전에 저장하지 않은 것이 있었으면 함께 저장되지 않게 고친 채로만 둔다. */
+export async function applyAndSave(path: string, state: EditorState): Promise<void> {
+  const doc = findDoc(path)
+  if (!doc || doc.locked) return
+  const key = keyOf(path)
+  const busy = autoSaving.has(key)
+  const clean = !doc.dirty || autoSaving.get(key) === doc.state.doc
+  trackState(path, state)
+  if (!clean) return
+  autoSaving.set(key, state.doc)
+  // 저장하는 사이에 또 고친 것은 먼저 시작한 쪽이 이어서 저장한다.
+  if (busy) return
+  try {
+    while (findDoc(path)?.dirty && findDoc(path)!.state.doc === autoSaving.get(key)) if (!(await saveDoc(path, true))) return
+  } finally {
+    autoSaving.delete(key)
   }
 }
 

@@ -5,7 +5,7 @@ import { useReorder } from '../lib/reorder'
 import { useStore } from '../lib/store'
 import { navigate } from '../state/explorer'
 import { favorites, labelOf, moveFavorite, removeFavorite, renameFavorite, type Favorite } from '../state/favorites'
-import { openInTab } from '../state/files'
+import { folderItems, openInTab } from '../state/files'
 import { Branch } from './Branch'
 
 export function Favorites() {
@@ -50,6 +50,7 @@ export function Favorites() {
             'separator',
             { label: '표시 이름 바꾸기', run: () => setRenaming(menu.item.path) },
             { label: '즐겨찾기에서 제거', run: () => removeFavorite(menu.item.path) },
+            ...(missing.has(menu.item.path) ? [] : ['separator' as const, ...folderItems(menu.item.path, menu.x, menu.y)]),
           ]}
         />
       )}

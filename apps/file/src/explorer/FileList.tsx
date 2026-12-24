@@ -1,6 +1,8 @@
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { useEffect, useRef, useState } from 'react'
+import { FiPieChart } from 'react-icons/fi'
 import { Menu } from '../components/Menu'
+import { RenameField } from '../components/RenameField'
 import { iconUrl } from '../lib/api'
 import { formatDate, formatSize } from '../lib/format'
 import { usePreference } from '../lib/preferences'
@@ -8,51 +10,28 @@ import { useStore } from '../lib/store'
 import { documents } from '../state/documents'
 import { watchDrag } from '../state/drag'
 import { openEntry, refresh, select, selectedEntries, selectTo, sortBy, toggleHidden, toggleSelect, visibleEntries } from '../state/explorer'
-import { createItem, files, finishRename, openInTab, openMenu, pasteFiles, undoFiles } from '../state/files'
+import { analyze, createItem, files, finishRename, folderItems, openInTab, openMenu, pasteFiles, undoFiles } from '../state/files'
+import { sizeOf, usage } from '../state/usage'
 import { findTab, patchTab, useTab } from '../state/workspace'
 import { typeOf, type SortKey } from './sort'
 
 const ROW = 30
+/** 목록이 꽉 차도 폴더 메뉴를 띄울 빈 곳을 남긴다. */
+const BLANK = 36
 const COLUMNS: { key: SortKey; label: string }[] = [
   { key: 'name', label: '이름' }, { key: 'modified', label: '수정한 날짜' }, { key: 'type', label: '유형' }, { key: 'size', label: '크기' },
 ]
-
-function RenameField({ path, name, isDir }: { path: string; name: string; isDir: boolean }) {
-  const done = useRef(false)
-  const finish = (value: string | null) => {
-    if (done.current) return
-    done.current = true
-    void finishRename(path, value)
-    document.querySelector<HTMLElement>('.files__scroll')?.focus({ preventScroll: true })
-  }
-  return (
-    <input
-      className="field file__rename" type="text" defaultValue={name} autoFocus spellCheck={false} aria-label="새 이름"
-      onFocus={(event) => {
-        const dot = isDir ? -1 : name.lastIndexOf('.')
-        event.target.setSelectionRange(0, dot > 0 ? dot : name.length)
-      }}
-      onPointerDown={(event) => event.stopPropagation()} onDoubleClick={(event) => event.stopPropagation()}
-      onBlur={(event) => finish(event.target.value)}
-      onKeyDown={(event) => {
-        // 한글을 조합하는 중의 Enter는 글자를 확정하는 것이다.
-        if (event.nativeEvent.isComposing) return
-        if (event.key === 'Enter') finish(event.currentTarget.value)
-        if (event.key === 'Escape') finish(null)
-      }}
-    />
-  )
-}
 
 export function FileList() {
   const tab = useTab((current) => current)
   const showHidden = usePreference('showHidden')[0]
   const { renaming, cut } = useStore(files, (state) => state)
   const docs = useStore(documents, (state) => state.docs)
+  const { sizes, job } = useStore(usage, (state) => state)
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
   const entries = visibleEntries(tab, showHidden)
   const scroller = useRef<HTMLDivElement>(null)
-  const virtual = useVirtualizer({ count: entries.length, getScrollElement: () => scroller.current, estimateSize: () => ROW, overscan: 12 })
+  const virtual = useVirtualizer({ count: entries.length, getScrollElement: () => scroller.current, estimateSize: () => ROW, overscan: 12, paddingEnd: tab.path ? BLANK : 0 })
   const index = entries.findIndex((entry) => entry.path === tab.cursor)
   const chosen = selectedEntries(tab)
 
@@ -72,6 +51,10 @@ export function FileList() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab.path, tab.id])
 
+  const known = (path: string) => {
+    const total = sizeOf(path, sizes)
+    return total === undefined ? '' : formatSize(total)
+  }
   const size = chosen.reduce((sum, entry) => sum + entry.size, 0)
   return (
     <section className="files" aria-label="파일">
@@ -121,20 +104,41 @@ export function FileList() {
               >
                 <span className="file__name">
                   <img src={iconUrl(entry)} alt="" loading="lazy" draggable={false} />
-                  {renaming === entry.path ? <RenameField path={entry.path} name={entry.name} isDir={entry.isDir} /> : <span>{entry.name}</span>}
+                  {renaming === entry.path ? (
+                    <RenameField
+                      name={entry.name} isDir={entry.isDir} className="file__rename"
+                      onFinish={(name) => {
+                        void finishRename(entry.path, name)
+                        scroller.current?.focus({ preventScroll: true })
+                      }}
+                    />
+                  ) : <span>{entry.name}</span>}
                   {docs.get(entry.path.toLowerCase())?.dirty && <i className="unsaved" title="저장하지 않음" aria-label="저장하지 않음" />}
                 </span>
                 <span>{formatDate(entry.modified)}</span>
                 <span>{tab.path ? typeOf(entry) : ''}</span>
-                <span className="file__size">{entry.isDir ? '' : formatSize(entry.size)}</span>
+                <span className="file__size">{entry.isDir ? known(entry.path) : formatSize(entry.size)}</span>
               </div>
             )
           })}
         </div>
       </div>
-      <footer className="files__foot muted">
+      <footer
+        className="files__foot muted"
+        onContextMenu={(event) => {
+          event.preventDefault()
+          if (tab.path) setMenu({ x: event.clientX, y: event.clientY })
+        }}
+      >
+        <span>
         {tab.loading ? '읽는 중…' : `${entries.length.toLocaleString()}개 항목`}
         {chosen.length > 1 && ` · ${chosen.length.toLocaleString()}개 선택${size ? ` (${formatSize(size)})` : ''}`}
+        </span>
+        {tab.path && !tab.error && (
+          <button type="button" title="이 폴더의 용량을 분석합니다" onClick={() => analyze(tab.path)}>
+            <FiPieChart />{job?.path === tab.path ? `${formatSize(job.size)}…` : known(tab.path) || '용량 분석'}
+          </button>
+        )}
       </footer>
       {menu && (
         <Menu
@@ -145,6 +149,8 @@ export function FileList() {
             'separator',
             { label: '붙여넣기', hint: 'Ctrl+V', run: () => void pasteFiles() },
             { label: '실행 취소', hint: 'Ctrl+Z', run: () => void undoFiles() },
+            'separator',
+            ...folderItems(tab.path, menu.x, menu.y),
             'separator',
             { label: showHidden ? '숨긴 항목 감추기' : '숨긴 항목 표시', run: toggleHidden },
             { label: '새로 고침', hint: 'F5', run: () => void refresh() },

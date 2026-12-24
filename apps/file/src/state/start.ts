@@ -7,7 +7,9 @@ import { installDrops } from './drag'
 import { refresh } from './explorer'
 import { checkFavorites } from './favorites'
 import { choose, toast } from './feedback'
+import { noteChanged } from './files'
 import { restoreTabs } from './tabs'
+import { watchUsage } from './usage'
 import { activeTab, workspace } from './workspace'
 
 /** 앱을 끝내기 전에 저장하지 않은 파일과 실행 중인 명령을 확인한다. 계속 쓰기로 하면 false다. */
@@ -36,11 +38,13 @@ export async function confirmClose(): Promise<boolean> {
 export async function start(): Promise<void> {
   void listen<string>('dir-changed', ({ payload }) => {
     if (samePath(payload, activeTab().path)) void refresh()
+    noteChanged([payload])
   })
   void listen('close-requested', () => void confirmClose().then((sure) => (sure ? api.closeWindow() : undefined)))
   void listen<string>('settings-failed', ({ payload }) => toast(payload, 'error'))
   installDrops()
   followTabs()
+  watchUsage()
 
   let busy = false
   const check = () => {

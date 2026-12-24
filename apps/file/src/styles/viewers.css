@@ -37,7 +37,7 @@
 .markdown { max-width: 860px; min-height: 100%; margin: 0 auto; padding: 28px 36px 60px; background: var(--color-bg-elevated); line-height: 1.7; user-select: text; overflow-wrap: anywhere; }
 .markdown h1, .markdown h2 { padding-bottom: 6px; border-bottom: 1px solid var(--color-border); }
 .markdown h1, .markdown h2, .markdown h3, .markdown h4 { margin: 1.4em 0 0.6em; line-height: 1.35; }
-.markdown > :first-child { margin-top: 0; }
+.markdown > :first-child > :first-child { margin-top: 0; }
 .markdown p, .markdown ul, .markdown ol, .markdown pre, .markdown table, .markdown blockquote { margin: 0 0 1em; }
 .markdown ul, .markdown ol { padding-left: 1.7em; list-style: revert; }
 .markdown a { color: var(--color-info); }
@@ -49,6 +49,13 @@
 .markdown th, .markdown td { padding: 6px 12px; border: 1px solid var(--color-border-strong); }
 .markdown img { max-width: 100%; }
 .markdown hr { border: 0; border-top: 1px solid var(--color-border); }
+/* 칠하는 색은 파일에 적혀 밝은 화면의 다른 뷰어에서도 쓰인다. 그래서 글자를 어둡게 한다. */
+.markdown mark { padding: 1px 0; border-radius: 2px; background: #ffe066; color: #17120a; }
+.markdown span[style] mark, .markdown span[style] a, .markdown mark a { color: inherit; }
+.markdown mark code { background: rgba(0, 0, 0, 0.12); }
+.markdown .note { border-bottom: 2px dotted var(--color-accent); cursor: help; }
+.note-dialog__quote { display: -webkit-box; margin-bottom: 10px; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.note-dialog textarea { width: 100%; height: 130px; padding: 10px; line-height: 1.5; resize: vertical; }
 ::highlight(found) { background: rgba(255, 213, 0, 0.4); }
 ::highlight(found-current) { background: #ff8c1a; color: #000; }
 

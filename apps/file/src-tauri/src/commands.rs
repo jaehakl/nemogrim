@@ -10,6 +10,7 @@ use windows::Win32::Foundation::{HWND, POINT};
 use windows::Win32::Graphics::Gdi::ClientToScreen;
 
 use crate::config::{self, data_dir};
+use crate::fs::usage::{self, Usage};
 use crate::fs::{list, probe, text, watch::Watch};
 use crate::preview::handler::{self, NativeHost, Rect};
 use crate::preview::hwp::HwpHost;
@@ -51,6 +52,51 @@ pub async fn list_dir(path: PathBuf) -> Result<Vec<list::Entry>> {
 pub async fn watch_dir(app: AppHandle, path: Option<PathBuf>) -> Result<()> {
     blocking(move || {
         app.state::<Watch>().set(&app, path);
+        Ok(())
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn usage_place(path: PathBuf) -> Result<usage::Place> {
+    blocking(move || Ok(usage::place(&path))).await
+}
+
+/// 하위 폴더까지 모두 더한다. 그사이 다른 폴더를 재거나 그만두면 없다.
+#[tauri::command]
+pub async fn usage_measure(
+    app: AppHandle,
+    path: PathBuf,
+    progress: Channel<(u64, u64)>,
+) -> Result<Option<usage::Report>> {
+    blocking(move || {
+        app.state::<Usage>().measure(&path, |size, files| {
+            let _ = progress.send((size, files));
+        })
+    })
+    .await
+}
+
+#[tauri::command]
+pub fn usage_cancel(usage: State<Usage>) {
+    usage.cancel();
+}
+
+/// 이미 계산해 둔 것. 없으면 계산하지 않는다.
+#[tauri::command]
+pub async fn usage_report(app: AppHandle, path: PathBuf) -> Result<Option<usage::Report>> {
+    blocking(move || Ok(app.state::<Usage>().report(&path))).await
+}
+
+#[tauri::command]
+pub async fn usage_known(app: AppHandle, path: PathBuf) -> Result<Option<usage::Known>> {
+    blocking(move || Ok(app.state::<Usage>().known(&path))).await
+}
+
+#[tauri::command]
+pub async fn usage_touch(app: AppHandle, paths: Vec<PathBuf>) -> Result<()> {
+    blocking(move || {
+        paths.iter().for_each(|path| app.state::<Usage>().touch(path));
         Ok(())
     })
     .await
@@ -271,6 +317,13 @@ pub async fn show_menu(
         app.state::<MenuHost>().show(owner, point, paths, extra)
     })
     .await
+}
+
+/// Windows의 속성 창
+#[tauri::command]
+pub async fn show_properties(window: WebviewWindow, app: AppHandle, path: PathBuf) -> Result<()> {
+    let owner = owner(&window);
+    blocking(move || app.state::<MenuHost>().run(HWND(owner as *mut _), path, "properties")).await
 }
 
 /// 화면이 준비되면 한 번 부른다. 그때는 웹 화면의 창들이 모두 만들어져 있다.

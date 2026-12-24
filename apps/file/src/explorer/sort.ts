@@ -12,11 +12,13 @@ export function typeOf(entry: Pick<Entry, 'name' | 'isDir'>): string {
 }
 
 /** 숨김과 이름으로 거르고 정렬한다. 정렬 기준과 관계없이 폴더가 먼저다. */
-export function arrange(entries: Entry[], options: { sort: Sort; filter: string; showHidden: boolean }): Entry[] {
+export function arrange(entries: Entry[], options: { sort: Sort; filter: string; showHidden: boolean; sizes?: ReadonlyMap<string, number> }): Entry[] {
   const words = options.filter.toLowerCase().split(/\s+/).filter(Boolean)
   const { key, descending } = options.sort
+  // 계산하지 않은 폴더는 크기를 모르므로 0으로 친다.
+  const size = (entry: Entry) => (entry.isDir ? options.sizes?.get(entry.path.toLowerCase()) ?? 0 : entry.size)
   const compare = (a: Entry, b: Entry) => {
-    if (key === 'size') return a.size - b.size
+    if (key === 'size') return size(a) - size(b)
     if (key === 'modified') return a.modified - b.modified
     if (key === 'type') return collator.compare(typeOf(a), typeOf(b))
     return collator.compare(a.name, b.name)

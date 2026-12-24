@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Feedback } from './components/Feedback'
 import { Splitter } from './components/Splitter'
 import { FileList } from './explorer/FileList'
+import { RenameDialog } from './explorer/RenameDialog'
 import { PathBar } from './explorer/PathBar'
 import { installShortcuts } from './explorer/shortcuts'
 import { Sidebar } from './explorer/Sidebar'
@@ -41,6 +42,7 @@ export function App() {
         <PreviewPane />
       </main>
       {settings && <SettingsDialog />}
+      <RenameDialog />
       <Feedback />
     </div>
   )

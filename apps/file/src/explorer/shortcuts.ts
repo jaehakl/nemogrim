@@ -108,6 +108,7 @@ function withCtrl(event: KeyboardEvent, zone: Zone): boolean {
   else if (key === '=' || key === '+') commands.zoom?.(1)
   else if (key === '-') commands.zoom?.(-1)
   else if (key === '0') commands.zoom?.(0)
+  else if (zone === 'preview' && !isTyping(event.target) && (key === 'z' || key === 'y')) (key === 'y' || event.shiftKey ? commands.redo : commands.undo)?.()
   else if (zone === 'list' && !event.shiftKey && listCommand(key)) return true
   else return browserOnly(key)
   return true

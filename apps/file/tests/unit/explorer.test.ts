@@ -30,6 +30,11 @@ describe('목록 정렬', () => {
     expect(names(arrange(entries, { ...base, sort: { key: 'size', descending: true } }))).toEqual(['하위', '파일2.txt', '파일10.txt'])
     expect(names(arrange(entries, { ...base, sort: { key: 'name', descending: true } }))).toEqual(['하위', '파일10.txt', '파일2.txt'])
   })
+  it('크기를 아는 폴더는 크기순에 넣는다', () => {
+    const folders = [entry('가', { isDir: true }), entry('나', { isDir: true }), entry('다', { isDir: true })]
+    const sizes = new Map([['c:\\일\\나', 5], ['c:\\일\\다', 9]])
+    expect(names(arrange(folders, { ...base, sort: { key: 'size', descending: true }, sizes }))).toEqual(['다', '나', '가'])
+  })
   it('이름으로 거르고 숨긴 항목은 요청할 때만 보인다', () => {
     expect(names(arrange(entries, { ...base, filter: 'TXT 10' }))).toEqual(['파일10.txt'])
     expect(names(arrange(entries, { ...base, showHidden: true }))).toContain('나.hwp')

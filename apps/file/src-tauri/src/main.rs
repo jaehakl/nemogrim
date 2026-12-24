@@ -31,6 +31,7 @@ fn run() {
     tauri::Builder::default()
         .manage(protocol::Files::default())
         .manage(fs::watch::Watch::default())
+        .manage(fs::usage::Usage::default())
         .manage(preview::hwp::HwpHost::default())
         .manage(preview::handler::NativeHost::default())
         .manage(shell::menu::MenuHost::default())
@@ -49,6 +50,12 @@ fn run() {
             commands::list_dir,
             commands::watch_dir,
             commands::open_entry,
+            commands::usage_place,
+            commands::usage_measure,
+            commands::usage_cancel,
+            commands::usage_report,
+            commands::usage_known,
+            commands::usage_touch,
             commands::describe,
             commands::read_text,
             commands::hwp_open,
@@ -76,6 +83,7 @@ fn run() {
             commands::clipboard_has_files,
             commands::clipboard_paste,
             commands::show_menu,
+            commands::show_properties,
             commands::accept_drops,
             commands::drag_hover,
             commands::start_drag,

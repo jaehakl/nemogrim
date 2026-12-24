@@ -83,6 +83,14 @@ export interface HwpRun { text: string; x: number; y: number; w: number; h: numb
 export interface HwpRect { page: number; x: number; y: number; w: number; h: number }
 export interface Rect { x: number; y: number; w: number; h: number }
 
+export interface UsageTotal { size: number; files: number; folders: number; newest: number; unreadable: number; cloud: number }
+/** 작아서 따로 적지 않은 것들 */
+export interface UsageRest { count: number; size: number; newest: number }
+export interface UsageItem { name: string; path: string; isDir: boolean; size: number; files: number; newest: number; children: UsageItem[]; rest: UsageRest }
+export interface UsageReport { path: string; total: UsageTotal; at: number; stale: boolean; items: UsageItem[]; rest: UsageRest }
+/** drive는 드라이브의 [전체, 남음]. auto면 고르기만 해도 계산한다. */
+export interface UsagePlace { drive: [number, number] | null; auto: boolean }
+
 export type Opened = { action: 'navigate'; path: string } | { action: 'launched' }
 
 export const api = {
@@ -91,6 +99,15 @@ export const api = {
   listDir: (path: string) => invoke<Entry[]>('list_dir', { path }),
   watchDir: (path: string | null) => invoke<void>('watch_dir', { path }),
   openEntry: (path: string) => invoke<Opened>('open_entry', { path }),
+  usagePlace: (path: string) => invoke<UsagePlace>('usage_place', { path }),
+  /** 다른 계산을 시켰거나 그만두면 null이다. */
+  usageMeasure: (path: string, onProgress: (progress: [size: number, files: number]) => void) =>
+    invoke<UsageReport | null>('usage_measure', { path, progress: new Channel(onProgress) }),
+  usageCancel: () => invoke<void>('usage_cancel'),
+  usageReport: (path: string) => invoke<UsageReport | null>('usage_report', { path }),
+  usageKnown: (path: string) => invoke<{ total: UsageTotal | null; children: [name: string, size: number][] } | null>('usage_known', { path }),
+  /** 이 경로들의 안이 바뀌었다. */
+  usageTouch: (paths: string[]) => invoke<void>('usage_touch', { paths }),
   describe: (path: string, download = false) => invoke<FileInfo>('describe', { path, download }),
   readText: (path: string) => invoke<TextFile>('read_text', { path }),
   hwpOpen: (path: string) => invoke<{ doc: number; pages: [number, number][] }>('hwp_open', { path }),
@@ -122,6 +139,7 @@ export const api = {
   /** x, y는 창 안쪽 기준의 물리 픽셀이다. 앱이 할 일을 고르면 그 이름이 온다. */
   showMenu: (paths: string[], x: number, y: number, extra: { id: string; label: string }[]) =>
     invoke<string | null>('show_menu', { paths, x, y, extra }),
+  showProperties: (path: string) => invoke<void>('show_properties', { path }),
   acceptDrops: () => invoke<void>('accept_drops'),
   dragHover: (spot: Spot | null) => invoke<void>('drag_hover', { spot }),
   startDrag: (paths: string[]) => invoke<void>('start_drag', { paths }),

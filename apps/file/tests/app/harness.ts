@@ -129,7 +129,17 @@ export class Harness {
   }
 
   exists = (...names: string[]) => existsSync(join(this.files, ...names))
-  read = (...names: string[]) => readFileSync(join(this.files, ...names), 'utf8')
+  /** 앱이 막 바꿔 쓰는 순간에는 잠깐 열리지 않는다. */
+  read = (...names: string[]) => {
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        return readFileSync(join(this.files, ...names), 'utf8')
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'EBUSY' || attempt === 10) throw error
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20)
+      }
+    }
+  }
   tab = (name: string) => this.page.locator('.tab').filter({ has: this.page.getByText(name, { exact: true }) })
   dialog = () => this.page.locator('dialog.modal')
 

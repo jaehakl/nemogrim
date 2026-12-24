@@ -40,6 +40,8 @@ pub struct Request {
     paths: Vec<PathBuf>,
     /// 메뉴 맨 위에 넣을 앱의 항목
     extra: Vec<Extra>,
+    /// 있으면 메뉴를 띄우지 않고 이 이름의 명령을 바로 실행한다.
+    verb: Option<String>,
 }
 
 pub struct MenuHost(Host);
@@ -53,12 +55,22 @@ impl Default for MenuHost {
 impl MenuHost {
     /// 앱이 할 일을 고르면 그 이름을 돌려준다. 취소했거나 Windows가 처리했으면 `null`이다.
     pub fn show(&self, owner: HWND, point: POINT, paths: Vec<PathBuf>, extra: Vec<Extra>) -> Result<Value, String> {
+        self.request(Request { owner: owner.0 as isize, x: point.x, y: point.y, paths, extra, verb: None })
+    }
+
+    /// 메뉴 없이 명령 하나를 실행한다.
+    pub fn run(&self, owner: HWND, path: PathBuf, verb: &str) -> Result<(), String> {
+        let verb = Some(verb.to_owned());
+        self.request(Request { owner: owner.0 as isize, x: 0, y: 0, paths: vec![path], extra: Vec::new(), verb })
+            .map(|_| ())
+    }
+
+    fn request(&self, request: Request) -> Result<Value, String> {
         self.0.warm_up();
         if let Some(process) = self.0.process_id() {
             // 메뉴는 앞에 있는 프로세스만 제대로 띄울 수 있다.
             let _ = unsafe { AllowSetForegroundWindow(process) };
         }
-        let request = Request { owner: owner.0 as isize, x: point.x, y: point.y, paths, extra };
         self.0.call(&json!(request), Duration::from_secs(60 * 60), || true)
     }
 
@@ -168,10 +180,23 @@ fn verb(context: &IContextMenu, command: u32) -> String {
     if ok.is_ok() { String::from_utf16_lossy(&buffer[..end]).to_lowercase() } else { String::new() }
 }
 
+/// 맨 위 단계에서 이 이름의 명령을 찾는다.
+fn find(menu: &Popup, context: &IContextMenu, wanted: &str) -> Option<u32> {
+    let count = unsafe { GetMenuItemCount(Some(menu.0)) };
+    (0..count)
+        .map(|at| unsafe { GetMenuItemID(menu.0, at) })
+        .find(|id| (FIRST..=LAST).contains(id) && verb(context, *id) == wanted)
+}
+
 fn track(request: &Request) -> windows::core::Result<Value> {
     unsafe {
         let (menu, context) = build(request)?;
         let window = create(HWND(request.owner as *mut _))?;
+        if let Some(wanted) = &request.verb {
+            let _ = SetForegroundWindow(window);
+            let id = find(&menu, &context, wanted).ok_or_else(|| windows::core::Error::from(ERROR_NOT_SUPPORTED))?;
+            return invoke(&context, id, window, request).map(|()| Value::Null);
+        }
         OPEN.with(|open| *open.borrow_mut() = Some(context.clone()));
         let _ = SetForegroundWindow(window);
         let flags = TPM_RETURNCMD | TPM_RIGHTBUTTON;
@@ -234,7 +259,7 @@ mod tests {
         }
         crate::shell::with_com(|| {
             let extra = vec![Extra { id: "tab".into(), label: "새 탭에서 열기".into() }];
-            let request = Request { owner: 0, x: 0, y: 0, paths, extra };
+            let request = Request { owner: 0, x: 0, y: 0, paths, extra, verb: None };
             let (menu, context) = build(&request).unwrap();
             let ids: Vec<u32> =
                 unsafe { (0..GetMenuItemCount(Some(menu.0))).map(|at| GetMenuItemID(menu.0, at)).collect() };
@@ -244,6 +269,9 @@ mod tests {
             for wanted in ["cut", "copy", "delete", "rename", "properties"] {
                 assert!(verbs.iter().any(|verb| verb == wanted), "{wanted}: {verbs:?}");
             }
+            let id = find(&menu, &context, "properties").unwrap();
+            assert_eq!(verb(&context, id), "properties");
+            assert_eq!(find(&menu, &context, "nothing"), None);
         });
     }
 }

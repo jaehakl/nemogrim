@@ -1,6 +1,7 @@
 pub mod list;
 pub mod probe;
 pub mod text;
+pub mod usage;
 pub mod watch;
 
 #[cfg(test)]

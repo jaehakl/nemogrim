@@ -1,6 +1,7 @@
 ﻿# 앱이 띄운 Windows 메뉴를 찾아 상태를 JSON으로 알리고 닫는다. $Shot을 주면 메뉴가 있는 자리만 찍는다.
 # -Office를 주면 Office 미리보기 창이 보이는지만 알린다.
-param([int]$AppPid, [string]$Shot = '', [switch]$Office)
+# -Pick을 주면 그 글자로 시작하는 항목을 고른다. 그 항목이 정말 골라졌을 때만 Enter를 누른다.
+param([int]$AppPid, [string]$Shot = '', [string]$Pick = '', [switch]$Office)
 Add-Type -ReferencedAssemblies System.Drawing @'
 using System; using System.Text; using System.Collections.Generic; using System.Runtime.InteropServices;
 public static class Popup {
@@ -16,6 +17,7 @@ public static class Popup {
   [DllImport("user32.dll")] public static extern bool PostMessageW(IntPtr w, uint m, IntPtr a, IntPtr b);
   [DllImport("user32.dll")] public static extern int GetMenuItemCount(IntPtr m);
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetMenuStringW(IntPtr m, uint i, StringBuilder s, int n, uint f);
+  [DllImport("user32.dll")] public static extern uint GetMenuState(IntPtr m, uint i, uint f);
   [DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(long p);
   /// 보이는 창이 있는 자식 프로세스의 창 수
   public static int Visible(HashSet<uint> pids) {
@@ -55,7 +57,16 @@ if ($Shot -and $front) {
   $bitmap = New-Object Drawing.Bitmap ($r.Right - $r.X), ($r.Bottom - $r.Y)
   [Drawing.Graphics]::FromImage($bitmap).CopyFromScreen($r.X, $r.Y, 0, 0, $bitmap.Size); $bitmap.Save($Shot)
 }
+$picked = $false
+if ($Pick) {
+  $target = 0; while ($target -lt $items.Count -and -not $items[$target].StartsWith($Pick)) { $target++ }
+  for ($i = 0; $target -lt $items.Count -and $i -le $items.Count -and -not $picked; $i++) {
+    [void][Popup]::PostMessageW($menu, 0x100, [IntPtr]0x28, [IntPtr]::Zero); Start-Sleep -Milliseconds 40
+    $picked = ([Popup]::GetMenuState($handle, $target, 0x400) -band 0x80) -ne 0
+  }
+  if ($picked) { [void][Popup]::PostMessageW($menu, 0x100, [IntPtr]0x0D, [IntPtr]::Zero) }
+}
 # 메뉴에 Esc를 보내 아무것도 고르지 않고 닫는다.
-[void][Popup]::PostMessageW($menu, 0x100, [IntPtr]0x1B, [IntPtr]::Zero)
+if (-not $picked) { [void][Popup]::PostMessageW($menu, 0x100, [IntPtr]0x1B, [IntPtr]::Zero) }
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
-@{ found = $true; front = $front; items = @($items) } | ConvertTo-Json -Compress
+@{ found = $true; front = $front; picked = $picked; items = @($items) } | ConvertTo-Json -Compress

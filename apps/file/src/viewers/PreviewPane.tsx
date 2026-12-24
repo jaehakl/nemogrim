@@ -6,6 +6,7 @@ import { useStore } from '../lib/store'
 import { documents } from '../state/documents'
 import { openEntry, selectedEntries } from '../state/explorer'
 import { preview } from '../state/preview'
+import { FolderView } from '../usage/FolderView'
 import { useTab } from '../state/workspace'
 import { candidates } from './registry'
 
@@ -24,10 +25,10 @@ class Boundary extends Component<{ onFail: (reason: string) => void; children: R
 function Card({ file, message, children }: { file: FileInfo; message: string; children?: ReactNode }) {
   return (
     <div className="empty">
-      <img className="empty__icon" src={iconUrl({ name: file.name, path: file.path, isDir: file.kind === 'folder' })} alt="" />
+      <img className="empty__icon" src={iconUrl({ name: file.name, path: file.path, isDir: false })} alt="" />
       <strong>{file.name}</strong>
       <p>{message}</p>
-      {file.kind !== 'folder' && <p>{formatSize(file.size)} · {formatDate(file.modified)}</p>}
+      <p>{formatSize(file.size)} · {formatDate(file.modified)}</p>
       <div className="button-row">{children}</div>
     </div>
   )
@@ -47,7 +48,7 @@ function Viewer({ file, onDownload }: { file: FileInfo; onDownload: () => void }
   }, [])
   const open = <button type="button" className="btn" onClick={() => void openEntry({ path: file.path, isDir: false })}><FiExternalLink />{OPEN_LABEL[file.ext] ?? '열기'}</button>
 
-  if (file.kind === 'folder') return <Card file={file} message="더블클릭하면 이 폴더로 들어갑니다" />
+  if (file.kind === 'folder') return <FolderView path={file.path} auto />
   if (file.kind === 'empty' && !viewer) return <Card file={file} message="내용이 없는 파일입니다">{open}</Card>
   if (file.kind === 'cloud') {
     return (
@@ -87,6 +88,7 @@ function Summary() {
 
 export function PreviewPane() {
   const many = useTab((tab) => tab.selection.size > 1)
+  const here = useTab((tab) => (tab.error ? '' : tab.path))
   const path = useTab((tab) => (tab.selection.size === 1 ? [...tab.selection][0]! : null))
   // 같은 파일이 다시 저장되면 목록의 수정 시각이 바뀐다.
   const modified = useTab((tab) => tab.entries.find((entry) => entry.path === path)?.modified ?? 0)
@@ -144,10 +146,11 @@ export function PreviewPane() {
       </header>
       <div className="preview__body">
         {many && <Summary />}
-        {!path && !many && <div className="empty"><p>파일을 고르면 여기에 미리보기가 나타납니다</p></div>}
+        {!path && !many && here && <FolderView key={here} path={here} auto={false} />}
+        {!path && !many && !here && <div className="empty"><p>파일을 고르면 여기에 미리보기가 나타납니다</p></div>}
         {path && error && !shown && <div className="empty"><p>{error}</p></div>}
         {shown && !released && (
-          <Viewer key={editable ? `edit-${shown.path}` : `${shown.token}-${shown.modified}-${shown.kind}`} file={shown} onDownload={() => setDownload(shown.path)} />
+          <Viewer key={shown.kind === 'folder' ? `folder-${shown.path}` : editable ? `edit-${shown.path}` : `${shown.token}-${shown.modified}-${shown.kind}`} file={shown} onDownload={() => setDownload(shown.path)} />
         )}
       </div>
     </section>

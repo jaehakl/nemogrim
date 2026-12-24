@@ -10,6 +10,9 @@ export interface ViewerCommands {
   zoom?: (step: 1 | -1 | 0) => void
   /** 고칠 수 있는 문서에만 있다. */
   save?: () => void
+  /** 글자를 치지 않는 화면에서 고친 것을 되돌린다. 편집기는 스스로 한다. */
+  undo?: () => void
+  redo?: () => void
 }
 
 interface PreviewState {

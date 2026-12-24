@@ -3,21 +3,23 @@ import { api, errorText, type Entry, type Place } from '../lib/api'
 import { parentOf, samePath } from '../lib/paths'
 import { readPreference, writePreference } from '../lib/preferences'
 import { toastError } from './feedback'
+import { usage } from './usage'
 import { activeTab, findTab, patchTab, rememberTabs, workspace, type Tab } from './workspace'
 
 const placeEntries = (places: Place[]): Entry[] =>
   places.map(({ name, path }) => ({ name, path, isDir: true, size: 0, modified: 0, hidden: false }))
 
-let cache: { from: Tab; showHidden: boolean; visible: Entry[] } | null = null
+let cache: { from: Tab; showHidden: boolean; sizes: ReadonlyMap<string, number> | undefined; visible: Entry[] } | null = null
 
 /** 화면에 보이는 순서의 목록. 목록과 단축키가 같은 결과를 쓴다. */
 export function visibleEntries(tab: Tab = activeTab(), showHidden = readPreference('showHidden')): Entry[] {
   const from = cache?.from
+  const sizes = tab.sort.key === 'size' ? usage.get().sizes : undefined
   if (from && from.entries === tab.entries && from.sort === tab.sort && from.filter === tab.filter &&
-    cache!.showHidden === showHidden && from.path === tab.path) return cache!.visible
+    cache!.showHidden === showHidden && cache!.sizes === sizes && from.path === tab.path) return cache!.visible
   // 내 PC는 Windows가 준 순서를 그대로 쓴다.
-  const visible = tab.path ? arrange(tab.entries, { ...tab, showHidden }) : tab.entries.filter((entry) => entry.name.includes(tab.filter))
-  cache = { from: tab, showHidden, visible }
+  const visible = tab.path ? arrange(tab.entries, { ...tab, showHidden, sizes }) : tab.entries.filter((entry) => entry.name.includes(tab.filter))
+  cache = { from: tab, showHidden, sizes, visible }
   return visible
 }
 

@@ -5,7 +5,7 @@ import { usePreference } from '../lib/preferences'
 import { useStore } from '../lib/store'
 import { goBack, goForward, goUp, navigate, refresh, setFilter, toggleHidden } from '../state/explorer'
 import { favorites, isFavorite, toggleFavorite } from '../state/favorites'
-import { openInTab } from '../state/files'
+import { openFolderMenu, openInTab } from '../state/files'
 import { showSettings } from '../state/layout'
 import { useTab } from '../state/workspace'
 
@@ -31,7 +31,7 @@ export function PathBar() {
           {crumbs(path).map((crumb) => (
             <span key={crumb.path} className="crumbs__part">
               <FiChevronRight />
-              <button type="button" className="crumb" data-drop={crumb.path} onClick={() => navigate(crumb.path)} onAuxClick={(event) => event.button === 1 && openInTab(crumb.path)}>{crumb.name}</button>
+              <button type="button" className="crumb" data-drop={crumb.path} onClick={() => navigate(crumb.path)} onAuxClick={(event) => event.button === 1 && openInTab(crumb.path)} onContextMenu={(event) => void openFolderMenu({ path: crumb.path, isDir: true }, event.clientX, event.clientY)}>{crumb.name}</button>
             </span>
           ))}
         </div>
